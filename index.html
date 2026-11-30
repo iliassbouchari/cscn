@@ -6,14 +6,16 @@
 <title>CSCN S5 : emploi du temps / timetable</title>
 <meta name="description" content="Emploi du temps CSCN, semestre 5, FPSB (copie non officielle d'un étudiant). Unofficial student copy of the CSCN S5 timetable.">
 
+<meta name="theme-color" content="#18191d">
+<script>try{var t=localStorage.getItem("cscn-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-<div class="tt-lang" role="group" id="langbox">
+<div class="wrap"><div class="frame"><main class="panel">
+<nav class="nav"><span class="tt-mark" aria-hidden="true">CSCN</span><div class="ctl"><div class="tt-lang" role="group" id="langbox">
 <button type="button" lang="fr" data-lang="fr">Français</button>
 <button type="button" lang="en" data-lang="en">English</button>
-</div>
+<button type="button" class="sw" id="theme" aria-pressed="false"><b aria-hidden="true">&#9728;</b><b aria-hidden="true">&#9790;</b><i aria-hidden="true"></i></button></div></nav>
 <header class="tt-head">
 <img class="tt-logo" id="logo1" alt="CSCN logo: Cyber Sécurité, Confiance Numérique, FPSB 2026" width="80" height="80">
 <div class="tt-titles"><p class="tt-eyebrow" id="eyebrow"></p><h1 class="tt-title" id="title"></h1></div>
@@ -33,7 +35,7 @@
 <p class="tt-note" id="note2"></p>
 <p class="tt-note" id="note3"></p>
 <p class="tt-closing" id="closing"></p>
-</main>
+</main></div></div>
 <script src="logos.js"></script>
 <script src="img-fr.js"></script>
 <script src="img-en.js"></script>
