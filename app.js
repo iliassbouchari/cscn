@@ -117,4 +117,5 @@ $('theme').addEventListener('click', () => {
 });
 render();
 $('logo1').src = window.LOGO_CSCN;
+$('logo-nav').src = window.LOGO_CSCN;
 $('logo2').src = window.LOGO_FPSB;
