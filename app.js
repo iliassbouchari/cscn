@@ -43,10 +43,6 @@ const T = {
         dl: 'Télécharger le PNG',
         hint: "Utilisez le bouton Télécharger, ou appuyez longuement sur l'image pour l'enregistrer.",
         imgAlt: "Emploi du temps CSCN, semestre 5, en une image : séances du lundi au vendredi par créneau avec cours, enseignant et salle, pas de cours le samedi.",
-        note1: 'TD : travaux dirigés. Le cours d’anglais du jeudi est commun aux groupes GA et CSCN. Heures du Maroc.',
-        note2: "La publication de la faculté ne donne pas de date de début : le 2 novembre 2026 est le premier lundi après sa publication, donc c'est une déduction. Aucun nouvel emploi du temps CSCN S5 trouvé jusqu'au dimanche 29 novembre 2026.",
-        note3: "Cette page contient une modification de l'étudiant : le TD Virtualisation et Cloud Computing est déplacé du mercredi 14:00 – 16:00 au vendredi 10:00 – 12:00. Elle ne figure pas dans la publication de la faculté.",
-        closing: "Copie non officielle faite par un étudiant. La publication de la faculté fait foi, sauf pour la modification ci-dessus.",
         langLabel: 'Langue', themeLabel: 'Mode clair / sombre',
     },
     en: {
@@ -65,10 +61,6 @@ const T = {
         dl: 'Download PNG',
         hint: 'Use the Download button, or press and hold the image to save it.',
         imgAlt: 'The CSCN Semester 5 timetable as one image: Monday to Friday sessions by time slot with course, teacher and room, no classes on Saturday.',
-        note1: 'TD means travaux dirigés, the tutorial session for a course. The Thursday English class is shared with the GA group. Times are Morocco time.',
-        note2: "The faculty's post gives no start date: 2 Nov 2026 is the first Monday after it was posted, so it is inferred. No newer CSCN S5 timetable was found up to Sun 29 Nov 2026.",
-        note3: "This page includes one change made by the student: the TD Virtualisation et Cloud Computing moved from Wednesday 14:00 – 16:00 to Friday 10:00 – 12:00. It is not in the faculty's post.",
-        closing: "Unofficial copy made by a student. The faculty's post is the reference, except for the change above.",
         langLabel: 'Language', themeLabel: 'Light / dark mode',
     },
 };
@@ -91,7 +83,6 @@ function render(){
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
   $('eyebrow').textContent=t.eyebrow; $('title').textContent=t.title; $('effect').textContent=t.effect;
   $('posted').textContent=t.posted; $('source').textContent=t.source;
-  ['note1','note2','note3','closing'].forEach(k => $(k).textContent=t[k]);
   const ar=$('allres'); ar.href=S5_URL; ar.setAttribute('aria-label', t.allRes+t.opens); ar.textContent=t.allRes+' \u2197\uFE0F';
   const grid=$('grid'); grid.textContent='';
   t.days.forEach((name,i)=>{
@@ -134,4 +125,4 @@ $('theme').addEventListener('click',()=>{const d=document.documentElement.datase
 $('theme').setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'));
 $('pngbtn').addEventListener('click',()=>{showPng=!showPng;render();});
 render();
-$('logo1').src=window.LOGO_CSCN; $('logo2').src=window.LOGO_FPSB;
+$('logo1').src=window.LOGO_CSCN; $('logo-nav').src=window.LOGO_CSCN; $('logo2').src=window.LOGO_FPSB;
