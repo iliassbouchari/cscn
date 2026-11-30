@@ -24,24 +24,8 @@ function lang(){return document.documentElement.lang==='en'?'en':'fr'}
 function render(){
   const t=R[lang()];
   ['tt','ev','rs'].forEach(k=>{const b=$('tab-'+k);b.textContent=t[k];b.setAttribute('aria-selected',String(k===tab));b.tabIndex=k===tab?0:-1;$('view-'+k).hidden=k!==tab});
-  $('ev-title').textContent=t.evT;$('ev-intro').textContent=t.evI;
-  const g=$('ev-grid');g.textContent='';g.className='cal';
-  const L=lang(),loc=L==='en'?'en-GB':'fr-FR';
-  const fd=(iso,o)=>new Date(iso+'T12:00:00Z').toLocaleDateString(loc,Object.assign({timeZone:'UTC'},o));
-  const range=e=>{if(e.before)return t.before+' '+fd(e.before,{day:'numeric',month:'long',year:'numeric'});
-    if(e.to){const a=new Date(e.from+'T12:00:00Z'),b=new Date(e.to+'T12:00:00Z');
-      return a.getUTCMonth()===b.getUTCMonth()?a.getUTCDate()+' \u2013 '+fd(e.to,{day:'numeric',month:'long',year:'numeric'}):fd(e.from,{day:'numeric',month:'short'})+' \u2013 '+fd(e.to,{day:'numeric',month:'short',year:'numeric'})}
-    return fd(e.from,{day:'numeric',month:'long',year:'numeric'})};
-  const grp=(title,items)=>{const sec=el('section','cal-grp');sec.appendChild(el('h3','cal-h',title));
-    items.filter(e=>!e.hide).forEach(e=>{const c=el('article','cal-item k-'+e.k);c.appendChild(el('div','cal-when',range(e)));
-      const bd=el('div','cal-what');bd.appendChild(el('strong',null,e[L]));if(e.note)bd.appendChild(el('small',null,e.note[L]));c.appendChild(bd);sec.appendChild(c)});return sec};
-  const C=window.CAL;
-  g.appendChild(grp(t.gS5,C.s5));g.appendChild(grp(t.gSp,C.spring));
-  const hs=el('section','cal-grp');hs.appendChild(el('h3','cal-h',t.gH));hs.appendChild(el('p','tt-note',t.gHn));
-  const hl=el('div','cal-hol');C.holidays.forEach(h=>hl.appendChild(el('span','cal-chip',fd(h,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))));hs.appendChild(hl);g.appendChild(hs);
-  const lg=el('section','cal-grp');lg.appendChild(el('h3','cal-h',t.leg));const ll=el('div','cal-leg');
-  [['holiday',L==='en'?'Public holidays':'Jours fériés'],['stop',L==='en'?'Classes stop (revision)':'Arrêt des cours (révision)'],['exam',L==='en'?'Exam weeks':"Semaines d'examens"],['break',L==='en'?'Inter-semester break':'Vacances inter-semestrielles'],['delib',L==='en'?'Results':'Délibérations']].forEach(x=>{const i=el('span','cal-key');i.appendChild(el('i','sq k-'+x[0]));i.appendChild(document.createTextNode(x[1]));ll.appendChild(i)});
-  lg.appendChild(ll);g.appendChild(lg);
+  $('ev-title').textContent=window.CAL_T[lang()].ttl;$('ev-intro').textContent=window.CAL_T[lang()].intro;
+  window.renderCal($('ev-grid'),lang());
   $('rs-title').textContent=t.rsT;$('rs-intro').textContent=t.rsI;
   const r=$('rs-grid');r.textContent='';
   r.appendChild(card(window.S5_URL||'https://drive.google.com/drive/folders/1xz6qdtJgDecjpajKlsqn8DGeACVyLaaY',t.s5,t.s5d,t.open));
