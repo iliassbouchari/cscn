@@ -6,45 +6,26 @@
 <title>CSCN S5 : emploi du temps / timetable</title>
 <meta name="description" content="Emploi du temps CSCN, semestre 5, FPSB (copie non officielle d'un étudiant). Unofficial student copy of the CSCN S5 timetable.">
 
-<meta name="theme-color" content="#18191d">
+<meta name="theme-color" content="#F6F6F6">
 <script>try{var t=localStorage.getItem("cscn-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="style.css?v=20261130-gantt">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css?v=20261201-phase2">
 </head>
 <body>
-<div class="wrap"><div class="frame"><main class="panel">
-<nav class="nav"><img class="tt-mark" id="logo-nav" alt="CSCN logo" width="44" height="44" src="data:image/webp;base64,UklGRswtAABXRUJQVlA4IMAtAADQhACdASrIAMgAPjEUh0KiIQt16w4QAYJbBLgPHvL/DjW99+09pVaLof5B/3D9ffljqr9V/s/58/uH7LfGbuo6D8tvyP90/7v+D/LX5sf5L9gPcH+df+5/hvgB/in9M/6v+C9Zf1Ef27/teoD+s/5n9qPeO/0vqQ/uH+k/8H+k/1XyAf1D/U/+DsBP3F9gD+ff4r1df+L+4fwbf0//e/t98Cn7E//X2AP/d6gH/i4m7++eiv59+4f3T8bP3g9f/xv5n+v/3D9f/71/0/8N9632b/Afk">
-<div class="ctl"><div class="tt-lang" role="group" id="langbox">
-<button type="button" lang="fr" data-lang="fr">Français</button>
-<button type="button" lang="en" data-lang="en">English</button>
-<button type="button" class="sw" id="theme" aria-pressed="false"><b aria-hidden="true">&#9728;</b><b aria-hidden="true">&#9790;</b><i aria-hidden="true"></i></button></div></nav>
-<div class="tabs" role="tablist" id="tabs"><button role="tab" type="button" data-tab="tt" id="tab-tt"></button><button role="tab" type="button" data-tab="ev" id="tab-ev"></button><button role="tab" type="button" data-tab="rs" id="tab-rs"></button></div>
-<div id="view-tt">
-<header class="tt-head">
-<img class="tt-logo" id="logo1" alt="CSCN logo: Cyber Sécurité, Confiance Numérique, FPSB 2026" width="80" height="80">
-<div class="tt-titles"><p class="tt-eyebrow" id="eyebrow"></p><h1 class="tt-title" id="title"></h1></div>
-<img class="tt-fpsb" id="logo2" alt="FPSB logo: Université Chouaïb Doukkali, Faculté Polydisciplinaire de Sidi Bennour">
-</header>
-<p class="tt-effect"><span id="effect"></span> <span class="tt-sub">· <span id="posted"></span> · <a id="source" href="https://www.facebook.com/faculte.fpsb/posts/pfbid0RRnf5MT5mJXM3UgJX2t6b7CLjnvLVx5qPft1eX9H4gDTQQCCt3yfHdqZpcCDC68ml" rel="noopener"></a></span></p>
-<p class="tt-res"><a class="btn" id="allres" target="_blank" rel="noopener noreferrer"></a></p>
-<div class="tt-grid" id="grid"></div>
-<div class="tt-export">
-<button type="button" class="btn" id="pngbtn" aria-expanded="false" aria-controls="tt-png"></button>
-<div id="tt-png" class="tt-png" hidden>
-<p class="tt-note" id="hint"></p>
-<img id="pngimg" alt="">
-<a class="btn" id="dl" download></a>
+<a class="skip" href="#main">Aller au contenu / Skip to content</a>
+<div class="wrap">
+<nav class="nav" aria-label="CSCN"><div class="brand"><img id="logo-nav" alt="CSCN logo" width="44" height="44" src="favicon.png"><div><b>CSCN</b><small id="tagline"></small></div></div>
+<div class="seg" id="langbox" role="group"><button type="button" lang="fr" data-lang="fr">FR</button><button type="button" lang="en" data-lang="en">EN</button></div>
+<div class="seg" id="themebox" role="group"><button type="button" data-theme-set="light" id="th-light"><span aria-hidden="true">&#9728;</span></button><button type="button" data-theme-set="dark" id="th-dark"><span aria-hidden="true">&#9790;</span></button></div></nav>
+<div class="tabs" role="tablist" id="tabs"><button role="tab" type="button" data-tab="tt" id="tab-tt" aria-controls="view-tt"></button><button role="tab" type="button" data-tab="ev" id="tab-ev" aria-controls="view-ev"></button><button role="tab" type="button" data-tab="rs" id="tab-rs" aria-controls="view-rs"></button></div>
+<main id="main"><section id="view-tt" role="tabpanel" aria-labelledby="tab-tt"></section><section id="view-ev" role="tabpanel" aria-labelledby="tab-ev" hidden></section><section id="view-rs" role="tabpanel" aria-labelledby="tab-rs" hidden></section></main>
+<footer class="foot"><img id="logo-fpsb" alt="" width="40" height="40"><p id="foot"></p></footer>
 </div>
-</div>
-</div>
-<section id="view-ev" hidden aria-labelledby="tab-ev"><h2 class="v-title" id="ev-title"></h2><p class="tt-note" id="ev-intro"></p><div class="ev-grid" id="ev-grid"></div></section>
-<section id="view-rs" hidden aria-labelledby="tab-rs"><h2 class="v-title" id="rs-title"></h2><p class="tt-note" id="rs-intro"></p><div class="rs-grid" id="rs-grid"></div></section>
-</main></div></div>
 <script src="logos.js"></script>
 <script src="img-fr.js"></script>
 <script src="img-en.js"></script>
-<script src="app.js?v=20261130-layout-restore"></script>
+<script src="data.js?v=20261201-phase2"></script>
 <script src="events.js?v=20261130-v2"></script>
-<script src="calendar.js?v=20261130-gantt"></script>
-<script src="tabs.js?v=20261130-gantt"></script>
+<script src="app.js?v=20261201-phase2"></script>
 </body>
 </html>
