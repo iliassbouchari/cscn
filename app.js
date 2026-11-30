@@ -34,88 +34,95 @@ const T = {
         effect: 'En vigueur à partir du lundi 2 novembre 2026',
         posted: 'Publié le 1 nov. 2026, 15:31',
         source: 'Publication source',
-        allres: 'Toutes les ressources S5',
-        pngbtn: 'Voir / télécharger le PNG',
-        hint: 'Utilisez le bouton Télécharger, ou appuyez longuement sur l\'image pour l\'enregistrer.',
-        download: 'Télécharger l\'image',
-        today: 'Aujourd\'hui',
-        none: 'Aucun cours indiqué.',
-        banner: 'CSCN S5 · Semaine type',
-        caption: 'Document de travail · Heures du Maroc',
-        link: 'Cours et TD'
+        today: "Aujourd'hui",
+        res: 'Cours et TD', allRes: 'Toutes les ressources S5', resFor: 'Cours et TD, ', opens: ' (ouvre Google Drive)',
+        none: 'Pas de cours',
+        session: 'séance', sessions: 'séances',
+        room: 'Salle', teacher: 'Enseignant', time: 'Horaire', course: 'Cours',
+        exportPng: 'Exporter en PNG', hidePng: 'Masquer le PNG',
+        dl: 'Télécharger le PNG',
+        hint: "Utilisez le bouton Télécharger, ou appuyez longuement sur l'image pour l'enregistrer.",
+        imgAlt: "Emploi du temps CSCN, semestre 5, en une image : séances du lundi au vendredi par créneau avec cours, enseignant et salle, pas de cours le samedi.",
+        langLabel: 'Langue', themeLabel: 'Mode clair / sombre',
     },
     en: {
         days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-        eyebrow: 'Faculty of Sidi Bennour · CSCN degree, Semester 5',
-        title: 'Timetable',
-        effect: 'In effect from Monday, November 2, 2026',
-        posted: 'Published Nov 1, 2026, 15:31',
+        eyebrow: 'Faculté Polydisciplinaire de Sidi Bennour · Licence CSCN, Semester 5',
+        title: 'Class timetable',
+        effect: 'In effect from Monday, 2 November 2026',
+        posted: 'Posted 1 Nov 2026, 15:31',
         source: 'Source post',
-        allres: 'All S5 resources',
-        pngbtn: 'View / download PNG',
-        hint: 'Use the Download button, or long-press the image to save it.',
-        download: 'Download image',
         today: 'Today',
-        none: 'No class listed.',
-        banner: 'CSCN S5 · Typical week',
-        caption: 'Working document · Morocco time',
-        link: 'Course and tutorial'
-    }
+        res: 'Course materials', allRes: 'All S5 resources', resFor: 'Course materials, ', opens: ' (opens Google Drive)',
+        none: 'No classes',
+        session: 'session', sessions: 'sessions',
+        room: 'Room', teacher: 'Teacher', time: 'Time', course: 'Course',
+        exportPng: 'Export PNG', hidePng: 'Hide PNG',
+        dl: 'Download PNG',
+        hint: 'Use the Download button, or press and hold the image to save it.',
+        imgAlt: 'The CSCN Semester 5 timetable as one image: Monday to Friday sessions by time slot with course, teacher and room, no classes on Saturday.',
+        langLabel: 'Language', themeLabel: 'Light / dark mode',
+    },
 };
+const WEEKDAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const hh = h => String(h).padStart(2,'0') + ':00';
 const $ = id => document.getElementById(id);
-const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
-let lang = localStorage.getItem('cscn-lang') === 'en' ? 'en' : 'fr';
-let showPng = false;
-function render() {
-    const t = T[lang];
-    document.documentElement.lang = lang;
-    $('eyebrow').textContent = t.eyebrow;
-    $('title').textContent = t.title;
-    $('effect').textContent = t.effect;
-    $('posted').textContent = t.posted;
-    $('source').textContent = t.source;
-    $('allres').textContent = t.allres;
-    $('allres').href = S5_URL;
-    $('pngbtn').textContent = t.pngbtn;
-    $('hint').textContent = t.hint;
-    $('dl').textContent = t.download;
-    $('dl').href = lang === 'fr' ? 'data:image/png;base64,' + window.TT_PNG_FR : 'data:image/png;base64,' + window.TT_PNG_EN;
-    $('pngimg').src = $('dl').href;
-    $('pngimg').alt = t.banner;
-    $('pngimg').title = t.caption;
-    $('pngbtn').setAttribute('aria-expanded', String(showPng));
-    $('tt-png').hidden = !showPng;
-    document.querySelectorAll('[data-lang]').forEach(b => {
-        b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
-    });
-    $('theme').setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
-    const today = TODAY.getDay() === 0 ? 6 : TODAY.getDay() - 1;
-    let html = '';
-    for (let day = 0; day < 6; day++) {
-        const items = SESSIONS.filter(x => x.day === day).sort((a, b) => a.start - b.start);
-        if (!items.length) continue;
-        html += `<section class="day${day === today ? ' today' : ''}"><h2><span>${t.days[day]}</span>${day === today ? `<small>${t.today}</small>` : ''}</h2><ul>`;
-        for (const x of items) {
-            const end = x.start + 2;
-            const time = `${String(x.start).padStart(2, '0')}:00 – ${String(end).padStart(2, '0')}:00`;
-            const course = x.td ? `${lang === 'fr' ? 'TD ' : 'Tutorial: '}${x.course}` : x.course;
-            html += `<li><time>${time}</time><strong>${course}</strong><small>${x.room} · ${x.teacher.replace(/^Pr\.\s*/, 'Pr. ')}</small><a href="${DRIVE[x.course]}" target="_blank" rel="noopener noreferrer">${t.link}</a></li>`;
-        }
-        html += '</ul></section>';
-    }
-    $('grid').innerHTML = html;
-    $('pngbtn').onclick = () => { showPng = !showPng; render(); };
+let lang = 'fr', showPng = false;
+function todayIndex(){
+  const n = new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'Africa/Casablanca'}).format(new Date());
+  return WEEKDAYS.indexOf(n);
 }
-document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
-    lang = b.dataset.lang; localStorage.setItem('cscn-lang', lang); render();
-}));
-$('theme').addEventListener('click', () => {
-    const dark = document.documentElement.dataset.theme !== 'dark';
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    localStorage.setItem('cscn-theme', document.documentElement.dataset.theme);
-    render();
-});
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
+function teacher(s){ const m=/^(Pr\. )?(.*)$/.exec(s); return (m[1]||'')+m[2].charAt(0)+m[2].slice(1).toLowerCase(); }
+function render(){
+  const t = T[lang], today = todayIndex();
+  document.documentElement.lang = lang;
+  document.title = lang==='fr' ? 'CSCN S5 : emploi du temps' : 'CSCN S5 : timetable';
+  $('langbox').setAttribute('aria-label', t.langLabel);
+  $('theme').setAttribute('aria-label', t.themeLabel + ' : ' + (document.documentElement.dataset.theme==='dark' ? (lang==='fr'?'sombre':'dark') : (lang==='fr'?'clair':'light')));
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
+  $('eyebrow').textContent=t.eyebrow; $('title').textContent=t.title; $('effect').textContent=t.effect;
+  $('posted').textContent=t.posted; $('source').textContent=t.source;
+  const ar=$('allres'); ar.href=S5_URL; ar.setAttribute('aria-label', t.allRes+t.opens); ar.textContent=t.allRes+' \u2197\uFE0F';
+  const grid=$('grid'); grid.textContent='';
+  t.days.forEach((name,i)=>{
+    const sec=el('section', i===today?'tt-day is-today':'tt-day');
+    if(i===today) sec.setAttribute('aria-current','date');
+    const h=el('h2','tt-dayname'); h.appendChild(el('span',null,name));
+    if(i===today) h.appendChild(el('span','tt-badge',t.today));
+    sec.appendChild(h);
+    const list=SESSIONS.filter(s=>s.day===i).sort((a,b)=>a.start-b.start);
+    if(!list.length) sec.appendChild(el('p','tt-none',t.none));
+    else {
+      const ul=el('ul','tt-list');
+      list.forEach(s=>{
+        const li=el('li','tt-item');
+        li.appendChild(el('div','tt-time',hh(s.start)+' – '+hh(s.start+2)));
+        const c=el('div','tt-course',(s.td?'TD ':'')+s.course); c.lang='fr'; li.appendChild(c);
+        li.appendChild(el('div','tt-meta',s.room+' · '+teacher(s.teacher)));
+        if(DRIVE[s.course]){
+          const l=el('a','tt-link'); l.href=DRIVE[s.course]; l.target='_blank'; l.rel='noopener noreferrer';
+          l.setAttribute('aria-label', t.resFor+(s.td?'TD ':'')+s.course+t.opens);
+          l.appendChild(document.createTextNode(t.res+' ')); const ar=el('span',null,'\u2197\uFE0F'); ar.setAttribute('aria-hidden','true'); l.appendChild(ar);
+          li.appendChild(l);
+        }
+        ul.appendChild(li);
+      });
+      sec.appendChild(ul);
+    }
+    grid.appendChild(sec);
+  });
+  $('pngbtn').textContent = showPng ? t.hidePng : t.exportPng;
+  $('pngbtn').setAttribute('aria-expanded', String(showPng));
+  $('tt-png').hidden = !showPng;
+  $('hint').textContent=t.hint;
+  const img = lang==='fr' ? window.IMG_FR : window.IMG_EN;
+  $('pngimg').src=img; $('pngimg').alt=t.imgAlt;
+  $('dl').href=img; $('dl').download='cscn-timetable-'+lang+'.png'; $('dl').textContent=t.dl;
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;render();}));
+$('theme').addEventListener('click',()=>{const d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;try{localStorage.setItem('cscn-theme',d)}catch(e){}$('theme').setAttribute('aria-pressed',String(d==='dark'));document.querySelector('meta[name=theme-color]').content=d==='dark'?'#18191d':'#f4efe6';render();});
+$('theme').setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'));
+$('pngbtn').addEventListener('click',()=>{showPng=!showPng;render();});
 render();
-$('logo1').src = window.LOGO_CSCN;
-$('logo-nav').src = window.LOGO_CSCN;
-$('logo2').src = window.LOGO_FPSB;
+$('logo1').src=window.LOGO_CSCN; $('logo-nav').src=window.LOGO_CSCN; $('logo2').src=window.LOGO_FPSB;
