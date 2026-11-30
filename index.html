@@ -8,7 +8,7 @@
 
 <meta name="theme-color" content="#18191d">
 <script>try{var t=localStorage.getItem("cscn-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261130-v2">
 </head>
 <body>
 <div class="wrap"><div class="frame"><main class="panel">
@@ -17,6 +17,8 @@
 <button type="button" lang="fr" data-lang="fr">Français</button>
 <button type="button" lang="en" data-lang="en">English</button>
 <button type="button" class="sw" id="theme" aria-pressed="false"><b aria-hidden="true">&#9728;</b><b aria-hidden="true">&#9790;</b><i aria-hidden="true"></i></button></div></nav>
+<div class="tabs" role="tablist" id="tabs"><button role="tab" type="button" data-tab="tt" id="tab-tt"></button><button role="tab" type="button" data-tab="ev" id="tab-ev"></button><button role="tab" type="button" data-tab="rs" id="tab-rs"></button></div>
+<div id="view-tt">
 <header class="tt-head">
 <img class="tt-logo" id="logo1" alt="CSCN logo: Cyber Sécurité, Confiance Numérique, FPSB 2026" width="80" height="80">
 <div class="tt-titles"><p class="tt-eyebrow" id="eyebrow"></p><h1 class="tt-title" id="title"></h1></div>
@@ -33,10 +35,15 @@
 <a class="btn" id="dl" download></a>
 </div>
 </div>
+</div>
+<section id="view-ev" hidden aria-labelledby="tab-ev"><h2 class="v-title" id="ev-title"></h2><p class="tt-note" id="ev-intro"></p><div class="ev-grid" id="ev-grid"></div></section>
+<section id="view-rs" hidden aria-labelledby="tab-rs"><h2 class="v-title" id="rs-title"></h2><p class="tt-note" id="rs-intro"></p><div class="rs-grid" id="rs-grid"></div></section>
 </main></div></div>
 <script src="logos.js"></script>
 <script src="img-fr.js"></script>
 <script src="img-en.js"></script>
 <script src="app.js?v=20261130-layout-restore"></script>
+<script src="events.js?v=20261130-v2"></script>
+<script src="tabs.js?v=20261130-tabs"></script>
 </body>
 </html>
