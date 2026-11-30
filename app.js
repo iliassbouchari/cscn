@@ -15,6 +15,17 @@ const SESSIONS = [
     // Moved by the student from Wednesday 14:00-16:00 (not in the faculty's post).
     { day: 4, start: 10, td: true, course: 'Virtualisation et Cloud Computing', teacher: 'BESSATE', room: 'Info 3' },
 ];
+const S5_URL = 'https://drive.google.com/drive/folders/1xz6qdtJgDecjpajKlsqn8DGeACVyLaaY';
+// One verified Drive folder per module, shared by lectures and TDs in both languages.
+const DRIVE = {
+    'Virtualisation et Cloud Computing': 'https://drive.google.com/drive/folders/1XV7LjFOXyhm8SKYFVr94g-N_fRAIFNhk',
+    'Intelligence artificielle': 'https://drive.google.com/drive/folders/1oWpA0yeQukytZaGBpF7H-EoY_sp9WsXy',
+    'Routage et commutation': 'https://drive.google.com/drive/folders/1-UMNeJPbBXRHOFvrxfJ6irc4VMcm3gBY',
+    'Introduction à la sécurité des SI': 'https://drive.google.com/drive/folders/1OY9TWBmV1rfuQwCyhmwBVc0wOIx9VVa1',
+    'Administration système et réseaux': 'https://drive.google.com/drive/folders/1Y29bCwftmR8Ckz2eoh7n7xRQXZY-PrWa',
+    'Droit et transformation digitale': 'https://drive.google.com/drive/folders/1B5HziR3FlRDdci_oNsMl0XZfSWL9uQ8J',
+    'Anglais (GA + CSCN)': 'https://drive.google.com/drive/folders/1vKzCAm6O4akc9XdcIioVO5QS5uFg1Z4p',
+};
 const T = {
     fr: {
         days: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'],
@@ -24,6 +35,7 @@ const T = {
         posted: 'Publié le 1 nov. 2026, 15:31',
         source: 'Publication source',
         today: "Aujourd'hui",
+        res: 'Cours et TD', allRes: 'Toutes les ressources S5', resFor: 'Cours et TD, ', opens: ' (ouvre Google Drive)',
         none: 'Pas de cours',
         session: 'séance', sessions: 'séances',
         room: 'Salle', teacher: 'Enseignant', time: 'Horaire', course: 'Cours',
@@ -45,6 +57,7 @@ const T = {
         posted: 'Posted 1 Nov 2026, 15:31',
         source: 'Source post',
         today: 'Today',
+        res: 'Course materials', allRes: 'All S5 resources', resFor: 'Course materials, ', opens: ' (opens Google Drive)',
         none: 'No classes',
         session: 'session', sessions: 'sessions',
         room: 'Room', teacher: 'Teacher', time: 'Time', course: 'Course',
@@ -79,6 +92,7 @@ function render(){
   $('eyebrow').textContent=t.eyebrow; $('title').textContent=t.title; $('effect').textContent=t.effect;
   $('posted').textContent=t.posted; $('source').textContent=t.source;
   ['note1','note2','note3','closing'].forEach(k => $(k).textContent=t[k]);
+  const ar=$('allres'); ar.href=S5_URL; ar.setAttribute('aria-label', t.allRes+t.opens); ar.textContent=t.allRes+' \u2197\uFE0F';
   const grid=$('grid'); grid.textContent='';
   t.days.forEach((name,i)=>{
     const sec=el('section', i===today?'tt-day is-today':'tt-day');
@@ -95,6 +109,12 @@ function render(){
         li.appendChild(el('div','tt-time',hh(s.start)+' – '+hh(s.start+2)));
         const c=el('div','tt-course',(s.td?'TD ':'')+s.course); c.lang='fr'; li.appendChild(c);
         li.appendChild(el('div','tt-meta',s.room+' · '+teacher(s.teacher)));
+        if(DRIVE[s.course]){
+          const l=el('a','tt-link'); l.href=DRIVE[s.course]; l.target='_blank'; l.rel='noopener noreferrer';
+          l.setAttribute('aria-label', t.resFor+(s.td?'TD ':'')+s.course+t.opens);
+          l.appendChild(document.createTextNode(t.res+' ')); const ar=el('span',null,'\u2197\uFE0F'); ar.setAttribute('aria-hidden','true'); l.appendChild(ar);
+          li.appendChild(l);
+        }
         ul.appendChild(li);
       });
       sec.appendChild(ul);
