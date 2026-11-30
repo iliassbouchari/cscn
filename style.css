@@ -9,7 +9,7 @@ body{background:var(--pg);color:var(--ink);font-family:system-ui,-apple-system,'
 a{color:var(--acc)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.tt-mark{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;font-size:.62rem;letter-spacing:.04em}
+.tt-mark{display:block;width:44px;height:44px;flex:none;object-fit:contain;padding:3px;border-radius:14px;background:#f4efe6}
 .ctl{display:flex;align-items:center;gap:8px}
 .tt-lang{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 .tt-lang button{min-height:36px;min-width:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:inherit;font-size:.82rem;font-weight:500;cursor:pointer}
