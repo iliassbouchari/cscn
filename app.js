@@ -35,7 +35,7 @@ const T = {
         note2: "La publication de la faculté ne donne pas de date de début : le 2 novembre 2026 est le premier lundi après sa publication, donc c'est une déduction. Aucun nouvel emploi du temps CSCN S5 trouvé jusqu'au dimanche 29 novembre 2026.",
         note3: "Cette page contient une modification de l'étudiant : le TD Virtualisation et Cloud Computing est déplacé du mercredi 14:00 – 16:00 au vendredi 10:00 – 12:00. Elle ne figure pas dans la publication de la faculté.",
         closing: "Copie non officielle faite par un étudiant. La publication de la faculté fait foi, sauf pour la modification ci-dessus.",
-        langLabel: 'Langue',
+        langLabel: 'Langue', themeLabel: 'Mode clair / sombre',
     },
     en: {
         days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
@@ -56,7 +56,7 @@ const T = {
         note2: "The faculty's post gives no start date: 2 Nov 2026 is the first Monday after it was posted, so it is inferred. No newer CSCN S5 timetable was found up to Sun 29 Nov 2026.",
         note3: "This page includes one change made by the student: the TD Virtualisation et Cloud Computing moved from Wednesday 14:00 – 16:00 to Friday 10:00 – 12:00. It is not in the faculty's post.",
         closing: "Unofficial copy made by a student. The faculty's post is the reference, except for the change above.",
-        langLabel: 'Language',
+        langLabel: 'Language', themeLabel: 'Light / dark mode',
     },
 };
 const WEEKDAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -74,6 +74,7 @@ function render(){
   document.documentElement.lang = lang;
   document.title = lang==='fr' ? 'CSCN S5 : emploi du temps' : 'CSCN S5 : timetable';
   $('langbox').setAttribute('aria-label', t.langLabel);
+  $('theme').setAttribute('aria-label', t.themeLabel + ' : ' + (document.documentElement.dataset.theme==='dark' ? (lang==='fr'?'sombre':'dark') : (lang==='fr'?'clair':'light')));
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
   $('eyebrow').textContent=t.eyebrow; $('title').textContent=t.title; $('effect').textContent=t.effect;
   $('posted').textContent=t.posted; $('source').textContent=t.source;
@@ -109,6 +110,8 @@ function render(){
   $('dl').href=img; $('dl').download='cscn-timetable-'+lang+'.png'; $('dl').textContent=t.dl;
 }
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;render();}));
+$('theme').addEventListener('click',()=>{const d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;try{localStorage.setItem('cscn-theme',d)}catch(e){}$('theme').setAttribute('aria-pressed',String(d==='dark'));document.querySelector('meta[name=theme-color]').content=d==='dark'?'#18191d':'#f4efe6';render();});
+$('theme').setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'));
 $('pngbtn').addEventListener('click',()=>{showPng=!showPng;render();});
 render();
 $('logo1').src=window.LOGO_CSCN; $('logo2').src=window.LOGO_FPSB;
