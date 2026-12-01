@@ -1,6 +1,6 @@
 'use strict';
 // Single source of truth for the timetable, modules and Drive links (Phase 3 rebuild).
-window.BUILD = '20261201-phase4';
+window.BUILD = '20261201-phase5';
 // Fixed "Mis à jour le" stamp: written at publish time, never computed from the visitor's clock.
 window.UPDATED = { fr: '1 décembre 2026 à 01:27', en: '1 December 2026 at 01:27' };
 window.SOURCE_URL = 'https://www.facebook.com/faculte.fpsb/posts/pfbid0RRnf5MT5mJXM3UgJX2t6b7CLjnvLVx5qPft1eX9H4gDTQQCCt3yfHdqZpcCDC68ml';

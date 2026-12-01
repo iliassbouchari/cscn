@@ -287,13 +287,14 @@ function wrapText(ctx, text, x, y, w, lh, maxLines){
   ctx.fillText(line, x, y); return y + lh;
 }
 function rr(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-function drawPng(){
+function drawPng(L){
   var t = T[lang], W = 1600, P = 40, TW = 96, HDR = 120, CH = 52, RH = 158, H = HDR + CH + RH * 5 + 90;
   var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
   var F = 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
   x.fillStyle = '#F6F6F4'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#14141A'; x.font = '700 54px Sora, ' + F; x.fillText('CSCN S5', P, 74);
-  x.fillStyle = '#575965'; x.font = '500 22px ' + F; x.fillText(t.tt + ' · ' + t.footUnof + ' · FPSB', P, 108);
+  x.fillStyle = '#14141A'; x.font = '700 54px Sora, ' + F; var TX = P; if (L && L.c){ x.drawImage(L.c, P, 18, 84, 84); TX = P + 104; } x.fillText('CSCN S5', TX, 74);
+  x.fillStyle = '#575965'; x.font = '500 22px ' + F; x.fillText(t.tt + ' · ' + t.footUnof + ' · FPSB', TX, 108);
+  if (L && L.f){ var fh = 72, fw = Math.round(L.f.width * fh / L.f.height); x.drawImage(L.f, W - P - fw, 24, fw, fh); }
   var cw = (W - 2 * P - TW) / 5 - 8, gx = function(d){ return P + TW + d * (cw + 8); };
   for (var d = 0; d < 5; d++){ x.fillStyle = '#4F46E5'; rr(x, gx(d), HDR, cw, CH - 8, 14); x.fill(); x.fillStyle = '#fff'; x.font = '700 22px ' + F; x.textAlign = 'center'; x.fillText(DAYS[lang][d], gx(d) + cw / 2, HDR + 31); }
   x.textAlign = 'left';
@@ -315,9 +316,13 @@ function drawPng(){
   x.fillText(t.footUnof + ' · ' + t.eff + ' · ' + t.footUpd + ' ' + window.UPDATED[lang], P, H - 40);
   return c;
 }
+function loadLogos(cb){
+  var L = {}, n = 2, done = function(){ if (--n === 0) cb(L); };
+  [['c', 'img/logo-cscn.webp'], ['f', 'img/logo-fpsb.webp']].forEach(function(p){ var i = new Image(); i.onload = function(){ L[p[0]] = i; done(); }; i.onerror = done; i.src = p[1]; });
+}
 function downloadPng(){
   var t = T[lang];
-  var go = function(){ drawPng().toBlob(function(b){ if (b){ download(b, 'edt-s5.png'); toast(t.pngDone); } }, 'image/png'); };
+  var go = function(){ loadLogos(function(L){ drawPng(L).toBlob(function(b){ if (b){ download(b, 'edt-s5.png'); toast(t.pngDone); } }, 'image/png'); }); };
   if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 20px Sora'), document.fonts.load('500 20px Inter'), document.fonts.load('700 20px Inter')]).then(go, go); else go();
 }
 
