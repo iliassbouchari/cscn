@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 430" width="720" height="430" role="img" aria-label="CSCN S5 timetable: an animated week grid where class blocks fade in and the current day column pulses in gold.">
+<defs>
+<radialGradient id="bg" cx="76%" cy="56%" r="86%"><stop offset="0" stop-color="#d21010"/><stop offset=".58" stop-color="#a90606"/><stop offset="1" stop-color="#7d0000"/></radialGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient>
+<radialGradient id="spot" cx="19%" cy="56%" r="46%"><stop offset="0" stop-color="#fbefd5" stop-opacity=".15"/><stop offset=".62" stop-color="#fbefd5" stop-opacity=".05"/><stop offset="1" stop-color="#fbefd5" stop-opacity="0"/></radialGradient>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#fbefd5" stroke-opacity=".055"/></pattern>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe9b0"/><stop offset="1" stop-color="#d9a441"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fbefd5" stop-opacity=".95"/><stop offset="1" stop-color="#fbefd5" stop-opacity="0"/></linearGradient>
+<linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0404"/><stop offset="1" stop-color="#120101"/></linearGradient>
+<linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdf5e3"/><stop offset="1" stop-color="#f2e2c6"/></linearGradient>
+<filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="tglow" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="4.5"/></filter>
+<clipPath id="clip"><rect width="720" height="430" rx="14"/></clipPath>
+</defs>
+<style>
+text{font-family:'Share Tech Mono','Lucida Console',Consolas,'Courier New',monospace;fill:#fbefd5}
+.lbl{font-size:11px;letter-spacing:3.4px;fill:#ffe9b0;fill-opacity:.95}
+.nm{font-size:44px;font-weight:700;letter-spacing:.6px}
+.nm.sm{font-size:36px}
+.sub{font-size:13.5px;letter-spacing:.35px;fill:#fbefd5;fill-opacity:.86}
+.chip{font-size:10.5px;letter-spacing:1.7px;fill:#fbefd5;fill-opacity:.95}
+.tick{font-size:10px;letter-spacing:1.4px;fill:#ffd98a}
+.cur{animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* --- reveal helper: child elements animate in on a shared 18s clock --- */
+.rv{opacity:0;animation-duration:18s;animation-iteration-count:infinite;animation-timing-function:ease-out}
+.swp{animation:sweep 18s ease-in-out infinite}
+@keyframes sweep{0%,24%{transform:translateX(-560px);opacity:0}30%{opacity:.75}48%,100%{transform:translateX(1300px);opacity:0}}
+.pulse{animation:pulse 2.6s ease-in-out infinite alternate}
+@keyframes pulse{0%{opacity:.42}100%{opacity:.95}}
+.glowa{animation:glowa 3.4s ease-in-out infinite alternate}
+@keyframes glowa{0%{opacity:.25}100%{opacity:.7}}
+
+.knob{animation:knob 18s ease-in-out infinite}
+@keyframes knob{0%,18%{transform:translateX(0)}30%,62%{transform:translateX(64px)}74%,100%{transform:translateX(0)}}
+.frton{animation:frton 18s steps(1) infinite}
+@keyframes frton{0%,26%{transform:translateX(0);opacity:1}28%,100%{transform:translateX(56px);opacity:1}}
+.scan{animation:scan 18s ease-in-out infinite}
+@keyframes scan{0%,20%{transform:translateY(0);opacity:0}24%{opacity:.9}62%{transform:translateY(120px);opacity:.9}66%,100%{transform:translateY(122px);opacity:0}}
+.arrow{animation:arrow 18s ease-in-out infinite}
+@keyframes arrow{0%,30%{transform:translateY(-4px);opacity:.25}34%{opacity:1}44%,74%{transform:translateY(6px);opacity:1}80%,100%{transform:translateY(-4px);opacity:.25}}
+.rv{animation-name:rv}
+@keyframes rv{0%,6%{opacity:0;transform:translateY(4px)}14%,88%{opacity:1;transform:none}96%,100%{opacity:0}}
+</style>
+<g clip-path="url(#clip)">
+<rect width="720" height="430" fill="url(#bg)"/>
+<rect width="720" height="430" fill="url(#grid)"/>
+<rect width="720" height="430" fill="url(#spot)"/>
+<rect width="720" height="430" fill="url(#shade)"/>
+<rect x="1.5" y="1.5" width="717" height="427" rx="14" fill="none" stroke="#fbefd5" stroke-opacity=".55" stroke-width="3"/>
+<rect x=".75" y=".75" width="718.5" height="428.5" rx="14" fill="none" stroke="#5a0000" stroke-opacity=".55" stroke-width="1.5"/>
+<rect class="swp" x="-280" y="0" width="280" height="430" fill="url(#sheen)"/>
+<text class="lbl" x="34" y="48">WABI · REPO 03 / TIMETABLE</text>
+<text class="nm sm" x="34" y="98">CSCN S5 — Emploi du temps</text>
+<rect x="34" y="110" width="220" height="2" fill="url(#rule)"/>
+<text class="sub" x="34" y="138">French + English · today highlight · PNG and .ics export</text>
+<text class="sub" x="34" y="158">Works offline as a PWA. Unofficial student copy of the FPSB timetable.</text>
+<g transform="translate(34 176) scale(1)"><rect x="0" y="0" width="106" height="24" rx="12" fill="#5a0000" fill-opacity=".26" stroke="#fbefd5" stroke-opacity=".55"/><text class="chip" x="53" y="16" text-anchor="middle">PWA · OFFLINE</text><rect x="116" y="0" width="64" height="24" rx="12" fill="#5a0000" fill-opacity=".26" stroke="#fbefd5" stroke-opacity=".55"/><text class="chip" x="148" y="16" text-anchor="middle">FR / EN</text></g>
+<g transform="translate(110 216) scale(1.0)"><g><rect x="0" y="0" width="500" height="176" rx="10" fill="url(#panel)" stroke="#7d0000" stroke-opacity=".85"/><rect x="0" y="8" width="500" height="26" rx="0" fill="#7d0000" fill-opacity=".22"/><text class="tick" x="100" y="26" text-anchor="middle" fill-opacity=".65">MON</text><text class="tick" x="184" y="26" text-anchor="middle" fill-opacity=".65">TUE</text><text class="tick" x="268" y="26" text-anchor="middle" fill-opacity=".65">WED</text><text class="tick" x="352" y="26" text-anchor="middle" fill-opacity=".65">THU</text><text class="tick" x="436" y="26" text-anchor="middle" fill-opacity=".65">FRI</text><rect class="pulse" x="223" y="34" width="78" height="134" rx="6" fill="#ffd98a" fill-opacity=".13" stroke="#ffd98a" stroke-opacity=".45"/><text class="tick pulse" x="266" y="52" text-anchor="middle" fill="#ffd98a">TODAY</text><rect class="rv" style="animation-name:rv;animation-delay:0.90s" x="62" y="64" width="72" height="20" rx="4" fill="#c70b0b" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:1.24s" x="62" y="120" width="72" height="20" rx="4" fill="#c70b0b" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:1.58s" x="146" y="64" width="72" height="20" rx="4" fill="#c70b0b" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:1.92s" x="146" y="92" width="72" height="20" rx="4" fill="#d9a441" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:2.26s" x="146" y="120" width="72" height="20" rx="4" fill="#c70b0b" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:2.60s" x="230" y="92" width="72" height="20" rx="4" fill="#d9a441" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:2.94s" x="314" y="92" width="72" height="20" rx="4" fill="#c70b0b" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:3.28s" x="314" y="120" width="72" height="20" rx="4" fill="#c70b0b" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:3.62s" x="230" y="64" width="72" height="20" rx="4" fill="#7d0000" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:3.96s" x="398" y="64" width="72" height="20" rx="4" fill="#d9a441" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><rect class="rv" style="animation-name:rv;animation-delay:4.30s" x="398" y="148" width="72" height="20" rx="4" fill="#7d0000" fill-opacity=".9" stroke="#fbefd5" stroke-opacity=".16"/><text class="tick" x="50" y="77" text-anchor="end" fill-opacity=".5">08:00</text><text class="tick" x="50" y="105" text-anchor="end" fill-opacity=".5">10:00</text><text class="tick" x="50" y="133" text-anchor="end" fill-opacity=".5">12:00</text><text class="tick" x="50" y="161" text-anchor="end" fill-opacity=".5">14:00</text></g></g>
+</g>
+</svg>
