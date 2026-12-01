@@ -1,0 +1,17 @@
+{
+  "name": "CSCN S5 · Emploi du temps",
+  "short_name": "CSCN S5",
+  "description": "Emploi du temps CSCN S5, FPSB (copie étudiante non officielle).",
+  "lang": "fr",
+  "start_url": "./#tt",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F6F4",
+  "theme_color": "#4F46E5",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

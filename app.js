@@ -7,80 +7,96 @@ var store = {
   get: function(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: function(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
 };
-/* one version of the site: when the build changes, stale saved view state is dropped (language and theme stay) */
-if (store.get('cscn-build') !== window.BUILD){ store.set('cscn-build', window.BUILD); }
 var lang = store.get('cscn-lang') === 'en' ? 'en' : 'fr';
-var theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-var sem = 's5', showPng = false, cur = null, pngUrl = '';
+var themePref = store.get('cscn-theme') === 'dark' || store.get('cscn-theme') === 'light' ? store.get('cscn-theme') : null;
+var darkMq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function theme(){ return themePref || (darkMq && darkMq.matches ? 'dark' : 'light'); }
+var sem = 's5', cur = null, selDay = null, mode = 'day';
 var filt = { mod: 'all', prof: 'all' };
+var kinds = { classes: true, rev: true, exam: true, rattr: true, hol: true };
+var query = '';
+var swReg = null, swState = 'unknown', swCheckedAt = null;
 var MODS = {}; window.MODULES.forEach(function(m){ MODS[m.id] = m; });
 var PROFS = window.MODULES.map(function(m){ return m.prof; }).sort();
 function routeOf(){ var h = (location.hash || '#tt').slice(1); return TABS.indexOf(h) >= 0 ? h : null; }
 
 var T = {
 fr: {
-  tt:'Emploi du temps', ev:'Calendrier', rs:'Ressources',
-  tagline:'Copie étudiante non officielle · Licence CSCN · FPSB', eyebrow:'Faculté Polydisciplinaire de Sidi Bennour · Année 2026–2027',
-  skip:'Aller au contenu', langL:'Langue', themeL:'Thème', light:'Clair', dark:'Sombre',
-  today:"Aujourd'hui", todayIs:function(d){ return "Aujourd'hui : " + d; }, week:function(a){ return 'Semaine du ' + a; },
-  now:'En ce moment', next:'Prochain cours', noNow:'Aucun cours en ce moment', at:'à', room:'Salle', tomorrow:'Demain',
-  noClassS5:'Plus de cours S5 programmé. Les prochaines dates sont dans le calendrier.', noNext:'Aucun cours à venir',
-  cours:'Cours', td:'TD', eff:'En vigueur à partir du lundi 2 novembre 2026', src:'Publication source', all:'Toutes les ressources S5',
-  exportPng:'Exporter en PNG', hidePng:'Masquer le PNG', dl:'Télécharger PNG', print:'Imprimer', share:'Partager', copied:'Lien copié', copyFail:'Copiez le lien dans la barre d’adresse',
-  fMod:'Module', fProf:'Professeur', fAll:'Tous', fAllP:'Tous les professeurs', fNone:'Aucun cours pour ce filtre.', fClear:'Réinitialiser le filtre',
-  weekT:'Semaine type', weekend:'Samedi et dimanche : pas de cours.', pngAlt:"Emploi du temps CSCN S5 en une image : jours en colonnes, de 08:00 à 18:00.",
-  pngHint:"Utilisez Télécharger PNG, ou appuyez longuement sur l'image pour l'enregistrer.",
-  detail:'Détail de la séance', module:'Module', type:'Type', time:'Horaire', prof:'Professeur', openRes:'Ouvrir les ressources', close:'Fermer', resShort:'Ressources', opens:' (ouvre Google Drive)',
-  arch:'Anciens emplois du temps', archI:'Emplois du temps des semestres précédents, sur Drive.', archOpen:'Voir sur Drive', archNote:'Les liens S3 et S4 ouvrent le dossier « Old » du Drive.',
-  calT:'Calendrier universitaire 2026–2027', calI:"Faculté Polydisciplaire de Sidi Bennour · Conseil d'établissement du 16 novembre 2026",
-  s5:'Semestre 5', s6:'Semestre 6', semL:'Semestre', timeline:'Frise du semestre', list:'Même information en liste',
-  k:{classes:'Cours', rev:'Révision', exam:'Examens', rattr:'Rattrapage', hol:'Jour férié'},
-  done:'Terminé', nowS:'En cours', up:function(n){ return 'À venir, dans ' + n + (n > 1 ? ' jours' : ' jour'); }, tbcS:'Date à confirmer',
-  from:'À partir du', confirm:'Date à confirmer', addCal:'Ouvrir le calendrier',
+  tt:'Horaire', ev:'Calendrier', rs:'Ressources', nav:'Navigation principale', skip:'Aller au contenu',
+  eyebrow:'Faculté Polydisciplinaire de Sidi Bennour · 2026–2027',
+  today:"Aujourd'hui", week:function(n){ return 'Semaine ' + n; },
+  now:'En ce moment', next:'Prochain cours', noClass:'Pas de cours', doneToday:"C'est fini pour aujourd'hui", noMore:'Plus de cours S5 programmé', noMoreD:'Les prochaines dates sont dans le calendrier.',
+  nextIs:'Prochain', left:function(x){ return 'Il reste ' + x; }, inT:function(x){ return 'Dans ' + x; }, tomorrow:'Demain', at:'à',
+  cours:'Cours', td:'TD', tp:'TP', room:'Salle', roomL:function(r){ return /^(Salle|Amphi)/.test(r) ? r : 'Salle ' + r; },
+  eff:'En vigueur à partir du lundi 2 novembre 2026', src:'Publication source',
+  filter:'Filtrer', filterT:'Filtrer les cours', fMod:'Module', fProf:'Professeur', fApply:'Afficher les cours', fClear:'Effacer', fOn:'Filtre actif', fNone:'Aucun cours ne correspond', fNoneD:'Essayez un autre module ou professeur.',
+  share:'Partager', shareT:'Partager l\'emploi du temps', shLink:'Partager le lien', shPng:'Télécharger en PNG', shPdf:'Enregistrer en PDF', shPrint:'Imprimer', shIcs:'Ajouter à mon agenda (.ics)', shIcsD:'Chaque cours, du lundi au vendredi, jusqu\'au 28 décembre 2026.', remind:'Rappel 15 min avant chaque cours',
+  copied:'Lien copié', copyFail:"Copiez le lien dans la barre d'adresse", pngDone:'Image téléchargée', icsDone:'Fichier .ics téléchargé', pdfHint:'Choisissez « Enregistrer au format PDF »',
+  dayMode:'Jour', weekMode:'Semaine', dayList:'Cours du jour', noDay:'Pas de cours ce jour',
+  pngAlt:"Emploi du temps CSCN S5 en une image",
+  detail:'Détail de la séance', time:'Horaire', prof:'Professeur', resources:'Ressources', close:'Fermer', opens:' (ouvre Google Drive)',
+  arch:'Anciens emplois du temps', soon:'bientôt', archN:"Les liens S3 et S4 seront ajoutés dès qu'ils existent.",
+  calT:'Calendrier universitaire', calI:"Conseil d'établissement du 16 novembre 2026",
+  s5:'Semestre 5', s6:'Semestre 6', semL:'Semestre', filterK:'Filtrer par type',
+  k:{classes:'Cours', rev:'Révision', exam:'Examens', rattr:'Rattrapage', hol:'Jour férié'}, hols:'Jours fériés',
+  done:'Terminé', nowS:'En cours', up:function(n){ return 'Dans ' + n + (n > 1 ? ' jours' : ' jour'); }, confirm:'Date à confirmer', from:'À partir du',
+  addG:'Ajouter à Google Agenda', ics:'.ics', icsL:'Télécharger en .ics',
   dayClass:'Jour de cours', dSat:'Pas de cours : samedi', dSun:'Pas de cours : dimanche', dHol:function(n){ return 'Pas de cours : jour férié, ' + n; },
-  dRev:'Pas de cours : révision', dExam:'Pas de cours : examens', dRattr:'Pas de cours : rattrapage', dOut:'Pas de cours : hors période de cours', dBefore:"Pas d'emploi du temps avant le 2 novembre 2026", dS6:"Cours S6 : emploi du temps non publié",
-  srcCal:"Source : calendrier de la faculté, Conseil d'établissement du 16 novembre 2026.",
-  rsT:'Ressources', rsI:'Dossiers Google Drive de la licence CSCN. Ils s’ouvrent dans Drive.', gen:'Dossiers généraux', lab:'Ressources & logiciels',
-  labD:'Notes Cisco, ISO Linux et Windows, Proxmox, VirtualBox, VMware, Packet Tracer', allD:'Cours, TD et TP du semestre 5', mods:'Modules S5',
-  openDrive:'Ouvrir dans Google Drive', contains:'Contient', resNote:"Les ressources sont aussi accessibles depuis chaque séance de l'emploi du temps : le bouton ouvre le dossier du module.",
-  updated:'Mis à jour le', footRest:' · Source : emploi du temps officiel publié par la faculté · Créé par Iliass Bouchari pour les étudiants CSCN · Licence CSCN · FPSB',
-  unof:'Copie étudiante non officielle', archL:'Anciens emplois du temps (voir sur Drive)', top:'Retour en haut',
-  check:'Vérifier les mises à jour', checkT:'Vérifier les mises à jour', lastCheck:'Dernière vérification des sources', checkI:"Les dates viennent de l'emploi du temps et du calendrier publiés par la faculté. Pour voir s'il y a du nouveau, ouvrez la page Facebook de la faculté.", checkOpen:'Ouvrir la page Facebook de la faculté',
-  title:'CSCN S5 · Emploi du temps'
+  dRev:'Pas de cours : révision', dExam:'Pas de cours : examens', dRattr:'Pas de cours : rattrapage', dOut:'Pas de cours : hors période de cours', dBefore:"Pas d'emploi du temps avant le 2 novembre 2026", dS6:'Cours S6 : emploi du temps non publié',
+  todayIs:function(d){ return "Aujourd'hui : " + d; }, ms:{rev:'Révision', exam:'Examens', rattr:'Rattrapage', classes:'Cours'}, msIn:function(l, n){ return l + ' dans ' + n + (n > 1 ? ' jours' : ' jour'); }, msOn:function(l, d){ return l + ' le ' + d; },
+  srcCal:"Source : calendrier de la faculté, Conseil d'établissement du 16 novembre 2026.", elapsed:function(a, b){ return 'Jour ' + a + ' sur ' + b; },
+  rsT:'Ressources', rsI:'Dossiers Google Drive de la licence CSCN.', search:'Module ou professeur', searchL:'Rechercher', rsNone:'Aucun résultat', rsNoneD:'Essayez un autre mot.',
+  all:'Toutes les ressources S5', allD:'Cours, TD et TP du semestre 5', lab:'Ressources & logiciels', labD:'Notes Cisco, ISO Linux et Windows, Proxmox, VirtualBox, VMware, Packet Tracer',
+  mods:'Modules S5', few:'peu de contenu', pres:'Présentations', resNote:"Les ressources sont aussi accessibles depuis chaque cours de l'horaire.",
+  footUnof:'Copie étudiante non officielle', footBy:'Créé par Iliass Bouchari', footUpd:'Mis à jour le', footSrc:'Sources & mises à jour', top:'Retour en haut',
+  srcT:'Sources & mises à jour', lastData:'Dernière mise à jour des données', srcTt:'Emploi du temps', srcCalL:'Calendrier', srcPost:'Publication de la faculté', facebook:'Page Facebook de la faculté', facebookOpen:'Ouvrir la page Facebook',
+  srcNote:"Les horaires et dates sont recopiés par l'auteur depuis les publications de la faculté. Le site ne vérifie pas Facebook tout seul : ouvrez la page de la faculté pour voir s'il y a du nouveau.",
+  ver:'Version du site', verTitle:'Nouvelle version du site', verCheck:'Rechercher une mise à jour', verOk:function(t){ return 'Vous avez la dernière version (vérifié à ' + t + ').'; }, verNew:'Une nouvelle version est disponible.', verNone:"Les mises à jour automatiques ne sont pas disponibles sur ce navigateur.", verUnk:'Pas encore vérifié.', verBusy:'Vérification en cours…', verFail:'Vérification impossible (hors ligne ?).',
+  updMsg:'Une nouvelle version est disponible.', updGo:'Actualiser',
+  langBtn:'EN, English', themeBtn:function(d){ return d ? 'Passer en mode clair' : 'Passer en mode sombre'; },
+  title:'CSCN S5 · Horaire', aria:{days:'Jours de la semaine', menu:'Menu'},
+  dateShort:'Aujourd\'hui', dur:function(m){ var h = Math.floor(m / 60), r = m % 60; return h ? h + ' h ' + String(r).padStart(2, '0') : r + ' min'; }
 },
 en: {
-  tt:'Timetable', ev:'Calendar', rs:'Resources',
-  tagline:'Unofficial student copy · CSCN licence · FPSB', eyebrow:'Faculté Polydisciplinaire de Sidi Bennour · Year 2026–2027',
-  skip:'Skip to content', langL:'Language', themeL:'Theme', light:'Light', dark:'Dark',
-  today:'Today', todayIs:function(d){ return 'Today is ' + d; }, week:function(a){ return 'Week of ' + a; },
-  now:'Now', next:'Next class', noNow:'No class right now', at:'at', room:'Room', tomorrow:'Tomorrow',
-  noClassS5:'No more S5 classes scheduled. The next dates are in the calendar.', noNext:'No upcoming class',
-  cours:'Lecture', td:'TD', eff:'In effect from Monday, 2 November 2026', src:'Source post', all:'All S5 resources',
-  exportPng:'Export PNG', hidePng:'Hide PNG', dl:'Download PNG', print:'Print', share:'Share', copied:'Link copied', copyFail:'Copy the link from the address bar',
-  fMod:'Module', fProf:'Professor', fAll:'All', fAllP:'All professors', fNone:'No class for this filter.', fClear:'Clear filter',
-  weekT:'Typical week', weekend:'Saturday and Sunday: no classes.', pngAlt:'The CSCN S5 timetable as one image: days as columns, from 08:00 to 18:00.',
-  pngHint:'Use Download PNG, or press and hold the image to save it.',
-  detail:'Session details', module:'Module', type:'Type', time:'Time', prof:'Professor', openRes:'Open resources', close:'Close', resShort:'Resources', opens:' (opens Google Drive)',
-  arch:'Past timetables', archI:'Timetables of previous semesters, on Drive.', archOpen:'See on Drive', archNote:'The S3 and S4 links open the "Old" folder on the Drive.',
-  calT:'University calendar 2026–2027', calI:'Faculté Polydisciplinaire de Sidi Bennour · Establishment council of 16 November 2026',
-  s5:'Semester 5', s6:'Semester 6', semL:'Semester', timeline:'Semester timeline', list:'Same information as a list',
-  k:{classes:'Classes', rev:'Revision', exam:'Exams', rattr:'Resit', hol:'Public holiday'},
-  done:'Done', nowS:'In progress', up:function(n){ return 'Upcoming, in ' + n + (n > 1 ? ' days' : ' day'); }, tbcS:'Date to be confirmed',
-  from:'From', confirm:'Date to be confirmed', addCal:'Open calendar',
+  tt:'Timetable', ev:'Calendar', rs:'Resources', nav:'Main navigation', skip:'Skip to content',
+  eyebrow:'Faculté Polydisciplinaire de Sidi Bennour · 2026–2027',
+  today:'Today', week:function(n){ return 'Week ' + n; },
+  now:'Now', next:'Next class', noClass:'No classes', doneToday:'Done for today', noMore:'No more S5 classes scheduled', noMoreD:'The next dates are in the calendar.',
+  nextIs:'Next', left:function(x){ return x + ' left'; }, inT:function(x){ return 'In ' + x; }, tomorrow:'Tomorrow', at:'at',
+  cours:'Lecture', td:'TD', tp:'Lab', room:'Room', roomL:function(r){ return /^Amphi/.test(r) ? r : 'Room ' + r.replace(/^Salle /, ''); },
+  eff:'In effect from Monday, 2 November 2026', src:'Source post',
+  filter:'Filter', filterT:'Filter classes', fMod:'Module', fProf:'Professor', fApply:'Show classes', fClear:'Clear', fOn:'Filter on', fNone:'No class matches', fNoneD:'Try another module or professor.',
+  share:'Share', shareT:'Share the timetable', shLink:'Share the link', shPng:'Download as PNG', shPdf:'Save as PDF', shPrint:'Print', shIcs:'Add to my calendar (.ics)', shIcsD:'Every class, Monday to Friday, until 28 December 2026.', remind:'Reminder 15 min before each class',
+  copied:'Link copied', copyFail:'Copy the link from the address bar', pngDone:'Image downloaded', icsDone:'.ics file downloaded', pdfHint:'Choose "Save as PDF"',
+  dayMode:'Day', weekMode:'Week', dayList:"Day's classes", noDay:'No classes this day',
+  pngAlt:'The CSCN S5 timetable as one image',
+  detail:'Session details', time:'Time', prof:'Professor', resources:'Resources', close:'Close', opens:' (opens Google Drive)',
+  arch:'Past timetables', soon:'soon', archN:'The S3 and S4 links will be added once they exist.',
+  calT:'University calendar', calI:'Establishment council of 16 November 2026',
+  s5:'Semester 5', s6:'Semester 6', semL:'Semester', filterK:'Filter by type',
+  k:{classes:'Classes', rev:'Revision', exam:'Exams', rattr:'Resit', hol:'Public holiday'}, hols:'Public holidays',
+  done:'Done', nowS:'In progress', up:function(n){ return 'In ' + n + (n > 1 ? ' days' : ' day'); }, confirm:'Date to be confirmed', from:'From',
+  addG:'Add to Google Calendar', ics:'.ics', icsL:'Download as .ics',
   dayClass:'Class day', dSat:'No classes: Saturday', dSun:'No classes: Sunday', dHol:function(n){ return 'No classes: public holiday, ' + n; },
   dRev:'No classes: revision', dExam:'No classes: exams', dRattr:'No classes: resit exams', dOut:'No classes: outside the teaching period', dBefore:'No timetable before 2 November 2026', dS6:'S6 classes: timetable not published',
-  srcCal:'Source: faculty calendar, Establishment council of 16 November 2026.',
-  rsT:'Resources', rsI:'Google Drive folders for the CSCN licence. They open in Drive.', gen:'General folders', lab:'Resources & software',
-  labD:'Cisco notes, Linux and Windows ISOs, Proxmox, VirtualBox, VMware, Packet Tracer', allD:'Semester 5 lectures, TDs and labs', mods:'S5 modules',
-  openDrive:'Open in Google Drive', contains:'Contains', resNote:'Resources are also reachable from every timetable session: the button opens that module’s folder.',
-  updated:'Updated', footRest:' · Source: official timetable published by the faculty · Created by Iliass Bouchari for CSCN students · CSCN Licence · FPSB',
-  unof:'Unofficial student copy', archL:'Past timetables (see on Drive)', top:'Back to top',
-  check:'Check for updates', checkT:'Check for updates', lastCheck:'Sources last checked', checkI:"The dates come from the timetable and calendar published by the faculty. To see if anything is new, open the faculty's Facebook page.", checkOpen:"Open the faculty's Facebook page",
-  title:'CSCN S5 · Timetable'
+  todayIs:function(d){ return 'Today is ' + d; }, ms:{rev:'Revision', exam:'Exams', rattr:'Resit', classes:'Classes'}, msIn:function(l, n){ return l + ' in ' + n + (n > 1 ? ' days' : ' day'); }, msOn:function(l, d){ return l + ' on ' + d; },
+  srcCal:'Source: faculty calendar, Establishment council of 16 November 2026.', elapsed:function(a, b){ return 'Day ' + a + ' of ' + b; },
+  rsT:'Resources', rsI:'Google Drive folders for the CSCN licence.', search:'Module or professor', searchL:'Search', rsNone:'No results', rsNoneD:'Try another word.',
+  all:'All S5 resources', allD:'Semester 5 lectures, TDs and labs', lab:'Resources & software', labD:'Cisco notes, Linux and Windows ISOs, Proxmox, VirtualBox, VMware, Packet Tracer',
+  mods:'S5 modules', few:'little content', pres:'Presentations', resNote:'Resources are also reachable from every class in the timetable.',
+  footUnof:'Unofficial student copy', footBy:'Created by Iliass Bouchari', footUpd:'Updated', footSrc:'Sources & updates', top:'Back to top',
+  srcT:'Sources & updates', lastData:'Data last updated', srcTt:'Timetable', srcCalL:'Calendar', srcPost:'Faculty publication', facebook:'Faculty Facebook page', facebookOpen:'Open the Facebook page',
+  srcNote:"The times and dates are copied by the author from the faculty's posts. The site does not check Facebook by itself: open the faculty page to see if anything is new.",
+  ver:'Site version', verTitle:'New site version', verCheck:'Check for an update', verOk:function(t){ return 'You have the latest version (checked at ' + t + ').'; }, verNew:'A new version is available.', verNone:'Automatic updates are not available on this browser.', verUnk:'Not checked yet.', verBusy:'Checking…', verFail:'Could not check (offline?).',
+  updMsg:'A new version is available.', updGo:'Refresh',
+  langBtn:'FR, Français', themeBtn:function(d){ return d ? 'Switch to light mode' : 'Switch to dark mode'; },
+  title:'CSCN S5 · Timetable', aria:{days:'Days of the week', menu:'Menu'},
+  dateShort:'Today', dur:function(m){ var h = Math.floor(m / 60), r = m % 60; return h ? h + ' h ' + String(r).padStart(2, '0') : r + ' min'; }
 }};
 var DAYS = { fr: ['Lundi','Mardi','Mercredi','Jeudi','Vendredi'], en: ['Monday','Tuesday','Wednesday','Thursday','Friday'] };
+var DS = { fr: ['Lun','Mar','Mer','Jeu','Ven'], en: ['Mon','Tue','Wed','Thu','Fri'] };
 var SHAPE = { classes:'▶', rev:'◆', exam:'■', rattr:'▲', hol:'★' };
-var PNGC = { ia:['#EDE9FE','#5B21B6','#7C3AED'], rc:['#DBEAFE','#1E40AF','#2563EB'], asr:['#CCFBF1','#115E59','#0D9488'], vcc:['#FFEDD5','#9A3412','#EA580C'], sec:['#FFE4E6','#9F1239','#E11D48'], droit:['#FEF3C7','#92400E','#D97706'], ang:['#DCFCE7','#166534','#16A34A'] };
+var PNGC = { ia:['#EDE9FE','#4C1D95','#7C3AED'], rc:['#DBEAFE','#1E3A8A','#2563EB'], asr:['#CCFBF1','#115E59','#0D9488'], vcc:['#FFEDD5','#7C2D12','#EA580C'], sec:['#FFE4E6','#881337','#E11D48'], droit:['#FEF3C7','#78350F','#D97706'], ang:['#DCFCE7','#14532D','#16A34A'] };
 
 /* ---- dates: the calendar date and clock in Africa/Casablanca, never the device zone ---- */
 var MS = 864e5;
@@ -98,7 +114,12 @@ function sd(n, y){ return fd(n, {day:'numeric', month:'short'}) + (y ? ' ' + new
 function hh(h){ return String(h).padStart(2, '0') + ':00'; }
 function wd(n){ return (new Date(n * MS).getUTCDay() + 6) % 7; }
 function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
-var LONG = {day:'numeric', month:'long', year:'numeric'};
+function pad(n){ return String(n).padStart(2, '0'); }
+function weekNo(n){
+  var s = dn(window.SEM_START), e = dn('2026-12-28');
+  if (n < s || n > e) return null;
+  return Math.floor((n - wd(n) - s) / 7) + 1;
+}
 
 /* ---- calendar model ---- */
 function calItems(key){
@@ -126,7 +147,7 @@ function whenText(o){
 }
 function stText(o){
   var t = T[lang];
-  if (o.st === 'tbc') return t.tbcS;
+  if (o.st === 'tbc') return t.confirm;
   if (o.st === 'done') return t.done;
   if (o.st === 'up') return t.up(o.f - TD);
   return t.nowS;
@@ -150,7 +171,7 @@ function dayInfo(n){
     }
   }
   if (n < dn(window.TT_FROM)) return { kind:'before', text:t.dBefore };
-  if (n <= dn(window.TT_LAST)) return { kind:'class', text:t.dClass || t.dayClass };
+  if (n <= dn(window.TT_LAST)) return { kind:'class', text:t.dayClass };
   if (n >= dn('2027-02-15') && n <= dn('2027-05-16')) return { kind:'s6', text:t.dS6 };
   return { kind:'out', text:t.dOut };
 }
@@ -160,9 +181,7 @@ function hasClasses(n){ return dayInfo(n).kind === 'class'; }
 function bySess(n){ return window.SESSIONS.filter(function(s){ return s.day === wd(n); }).sort(function(a, b){ return a.start - b.start; }); }
 function nowNext(){
   var now = null, next = null;
-  if (hasClasses(TD)){
-    bySess(TD).forEach(function(s){ if (C.min >= s.start * 60 && C.min < (s.start + 2) * 60) now = s; });
-  }
+  if (hasClasses(TD)) bySess(TD).forEach(function(s){ if (C.min >= s.start * 60 && C.min < (s.start + 2) * 60) now = s; });
   for (var n = TD; n <= TD + 70 && n <= dn(window.TT_LAST) && !next; n++){
     if (!hasClasses(n)) continue;
     var list = bySess(n);
@@ -171,65 +190,94 @@ function nowNext(){
   return { now:now, next:next };
 }
 function weekStart(){ return wd(TD) > 4 ? TD + (7 - wd(TD)) : TD - wd(TD); }
-function weekText(){
-  var a = weekStart(), b = a + 4, A = new Date(a * MS), B = new Date(b * MS);
-  var s;
-  if (A.getUTCFullYear() !== B.getUTCFullYear()) s = sd(a, 1) + (lang === 'fr' ? ' au ' : ' to ') + sd(b, 1);
-  else if (A.getUTCMonth() !== B.getUTCMonth()) s = sd(a) + (lang === 'fr' ? ' au ' : ' to ') + sd(b, 1);
-  else s = A.getUTCDate() + (lang === 'fr' ? ' au ' : ' to ') + sd(b, 1);
-  return T[lang].week(s);
-}
 
 /* ---- shared bits ---- */
 function modName(s){ var m = MODS[s.mod]; return m.session || m.name; }
-function openLink(m, label, cls){
-  var t = T[lang], a = el('a', cls, label + ' ↗');
+function typeLbl(s){ var t = T[lang]; return s.type === 'td' ? '■ ' + t.td : '▶ ' + t.cours; }
+function typeWord(s){ var t = T[lang]; return s.type === 'td' ? t.td : t.cours; }
+function matches(s){ var m = MODS[s.mod]; return (filt.mod === 'all' || filt.mod === s.mod) && (filt.prof === 'all' || filt.prof === m.prof); }
+function filtered(){ return filt.mod !== 'all' || filt.prof !== 'all'; }
+function driveLink(m, label, cls){
+  var t = T[lang], a = el('a', cls, label);
   a.href = m.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
   a.setAttribute('aria-label', label + ' : ' + (m.session || m.name) + t.opens);
   return a;
 }
-function toast(msg){ var e = $('toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove('on'); }, 2200); }
+function ext(href, label, cls, aria){ var a = el('a', cls, label); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; if (aria) a.setAttribute('aria-label', aria); return a; }
+function toast(msg){ var e = $('toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove('on'); }, 2400); }
 var lastFocus = null;
 function openSheet(build, mod, opener){
   var sh = $('sheet'); sh.textContent = ''; build(sh);
   if (mod) sh.dataset.mod = mod; else delete sh.dataset.mod;
   lastFocus = opener || document.activeElement;
   $('backdrop').hidden = false; document.body.style.overflow = 'hidden';
-  var f = sh.querySelector('button, a'); (sh.querySelector('[data-close]') || f || sh).focus();
+  (sh.querySelector('[data-first]') || sh.querySelector('button, a, input') || sh).focus();
 }
 function closeSheet(){ $('backdrop').hidden = true; document.body.style.overflow = ''; if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {} }
-function sessEl(s, ctx){
-  var t = T[lang], m = MODS[s.mod], nn = nowNext();
-  var live = ctx.liveCheck && nn.now === s;
-  var d = el('div', 'sess' + (live ? ' live-now' : '')); d.dataset.mod = s.mod;
-  if (filt.mod !== 'all' && filt.mod !== s.mod || filt.prof !== 'all' && filt.prof !== m.prof) d.className += ' dim';
-  var b = el('button', 'main'); b.type = 'button';
-  b.setAttribute('aria-label', t.detail + ' : ' + modName(s) + ', ' + (s.type === 'td' ? t.td : t.cours) + ', ' + DAYS[lang][s.day] + ' ' + hh(s.start) + '–' + hh(s.start + 2));
-  var pt = el('span', 'pulse-tag'); pt.appendChild(el('span', 'live')); pt.appendChild(document.createTextNode(t.now)); b.appendChild(pt);
+function btn(label, cls, fn){ var b = el('button', cls, label); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; }
+function sheetTitle(sh, text, mod){ var h = el('h2', null, text); h.id = 'sheet-h'; sh.appendChild(h); return h; }
+
+function sessEl(s, live){
+  var t = T[lang], m = MODS[s.mod];
+  var b = el('button', 'sess' + (live ? ' live-now' : '')); b.type = 'button'; b.dataset.mod = s.mod;
+  b.setAttribute('aria-label', (live ? t.now + ', ' : '') + modName(s) + ', ' + typeWord(s) + ', ' + DAYS[lang][s.day] + ' ' + hh(s.start) + '–' + hh(s.start + 2) + ', ' + t.roomL(s.room) + ', ' + m.prof   );
+  var nt = el('span', 'nowtag'); nt.appendChild(el('span', 'live')); nt.appendChild(document.createTextNode(t.now)); b.appendChild(nt);
   var tn = el('span', 'tn', modName(s)); tn.lang = 'fr'; b.appendChild(tn);
-  b.appendChild(el('span', 'ty', (s.type === 'td' ? '■ ' + t.td : '▶ ' + t.cours)));
-  b.appendChild(el('span', 'mt', hh(s.start) + '–' + hh(s.start + 2) + ' · ' + s.room));
+  b.appendChild(el('span', 'ty', typeLbl(s)));
+  b.appendChild(el('span', 'mt', hh(s.start) + '–' + hh(s.start + 2) + ' · ' + t.roomL(s.room)));
   b.appendChild(el('span', 'mt', m.prof));
   b.addEventListener('click', function(){ showSession(s, b); });
-  d.appendChild(b);
-  d.appendChild(openLink(m, t.resShort, 'res'));
-  return d;
+  return b;
 }
 function showSession(s, opener){
   var t = T[lang], m = MODS[s.mod];
   openSheet(function(sh){
-    sh.appendChild(el('span', 'chip', (s.type === 'td' ? '■ ' + t.td : '▶ ' + t.cours)));
-    var h = el('h2', null, modName(s)); h.id = 'sheet-h'; h.lang = 'fr'; sh.appendChild(h);
+    var ty = el('span', 'sess-ty pill', typeLbl(s)); sh.appendChild(ty);
+    var h = sheetTitle(sh, modName(s)); h.lang = 'fr';
     var dl = el('dl');
-    [[t.time, DAYS[lang][s.day] + ' · ' + hh(s.start) + '–' + hh(s.start + 2)], [t.room, s.room], [t.prof, m.prof], [t.type, s.type === 'td' ? t.td : t.cours]].forEach(function(r){ dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
+    [[t.time, DAYS[lang][s.day] + ' · ' + hh(s.start) + '–' + hh(s.start + 2)], [t.room, t.roomL(s.room).replace(/^(Salle|Room) /, '')], [t.prof, m.prof]].forEach(function(r){ dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
     sh.appendChild(dl);
-    var row = el('div', 'row'); row.appendChild(openLink(m, t.openRes, 'btn'));
-    var c = el('button', 'btn ghost', t.close); c.type = 'button'; c.dataset.close = '1'; c.onclick = closeSheet; row.appendChild(c); sh.appendChild(row);
+    var row = el('div', 'row'); var a = driveLink(m, t.resources, 'btn'); a.dataset.first = '1'; row.appendChild(a);
+    row.appendChild(btn(t.close, 'btn ghost', closeSheet)); sh.appendChild(row);
   }, s.mod, opener);
 }
 
-/* ---- timetable PNG drawn from the same data: days as columns ---- */
-function wrap(ctx, text, x, y, w, lh, maxLines){
+/* ---- downloads ---- */
+function download(blob, name){
+  var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); }, 1500);
+}
+function fold(line){ var out = [], b = line; while (b.length > 74){ out.push(b.slice(0, 74)); b = ' ' + b.slice(74); } out.push(b); return out.join('\r\n'); }
+function esc(s){ return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
+function ymd(n){ var d = new Date(n * MS); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()); }
+function icsWrap(events){
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CSCN S5//FR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:CSCN S5'].concat(events, ['END:VCALENDAR']).map(fold).join('\r\n') + '\r\n';
+}
+var VTZ = ['BEGIN:VTIMEZONE', 'TZID:Africa/Casablanca', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0100', 'TZNAME:+01', 'END:STANDARD', 'END:VTIMEZONE'];
+function weeklyIcs(reminder){
+  var first = dn(window.TT_FROM), until = ymd(dn(window.ICS_UNTIL)) + 'T225959Z', stamp = ymd(TD) + 'T000000Z', ev = VTZ.slice();
+  window.SESSIONS.forEach(function(s, i){
+    var m = MODS[s.mod], d = first + ((s.day - wd(first) + 7) % 7);
+    ev.push('BEGIN:VEVENT', 'UID:cscn-s5-' + s.day + '-' + s.start + '-' + s.mod + '@cscn', 'DTSTAMP:' + stamp,
+      'DTSTART;TZID=Africa/Casablanca:' + ymd(d) + 'T' + pad(s.start) + '0000', 'DTEND;TZID=Africa/Casablanca:' + ymd(d) + 'T' + pad(s.start + 2) + '0000',
+      'RRULE:FREQ=WEEKLY;UNTIL=' + until, 'SUMMARY:' + esc(modName(s) + ' (' + typeWord(s) + ')'), 'LOCATION:' + esc(s.room),
+      'DESCRIPTION:' + esc(m.prof + ' · ' + m.url));
+    if (reminder) ev.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(modName(s)), 'TRIGGER:-PT15M', 'END:VALARM');
+    ev.push('END:VEVENT');
+  });
+  return icsWrap(ev);
+}
+function itemIcs(o){
+  var ev = ['BEGIN:VEVENT', 'UID:cscn-' + o.k + '-' + o.f + '@cscn', 'DTSTAMP:' + ymd(TD) + 'T000000Z', 'DTSTART;VALUE=DATE:' + ymd(o.f), 'DTEND;VALUE=DATE:' + ymd((o.e == null ? o.f : o.e) + 1), 'SUMMARY:' + esc('CSCN · ' + o.label), 'DESCRIPTION:' + esc(T[lang].srcCal), 'END:VEVENT'];
+  return icsWrap(ev);
+}
+function gcal(o){
+  var z = function(n){ return ymd(n); };
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('CSCN · ' + o.label) + '&dates=' + z(o.f) + '/' + z((o.e == null ? o.f : o.e) + 1) + '&details=' + encodeURIComponent(T[lang].srcCal);
+}
+
+/* ---- timetable PNG drawn from the same data (light palette, days as columns) ---- */
+function wrapText(ctx, text, x, y, w, lh, maxLines){
   var words = text.split(' '), line = '', n = 0;
   for (var i = 0; i < words.length; i++){
     var test = line ? line + ' ' + words[i] : words[i];
@@ -243,279 +291,412 @@ function drawPng(){
   var t = T[lang], W = 1600, P = 40, TW = 96, HDR = 120, CH = 52, RH = 158, H = HDR + CH + RH * 5 + 90;
   var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
   var F = 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-  x.fillStyle = '#F7F7F5'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#17171A'; x.font = '800 54px "Plus Jakarta Sans", ' + F; x.textBaseline = 'alphabetic'; x.fillText('CSCN S5', P, 74);
-  x.fillStyle = '#5A5C66'; x.font = '500 22px ' + F; x.fillText(t.tt + ' · ' + t.tagline, P, 108);
+  x.fillStyle = '#F6F6F4'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#14141A'; x.font = '700 54px Sora, ' + F; x.fillText('CSCN S5', P, 74);
+  x.fillStyle = '#575965'; x.font = '500 22px ' + F; x.fillText(t.tt + ' · ' + t.footUnof + ' · FPSB', P, 108);
   var cw = (W - 2 * P - TW) / 5 - 8, gx = function(d){ return P + TW + d * (cw + 8); };
-  for (var d = 0; d < 5; d++){ x.fillStyle = '#4F46E5'; rr(x, gx(d), HDR, cw, CH - 8, 12); x.fill(); x.fillStyle = '#fff'; x.font = '700 22px ' + F; x.textAlign = 'center'; x.fillText(DAYS[lang][d], gx(d) + cw / 2, HDR + 31); }
+  for (var d = 0; d < 5; d++){ x.fillStyle = '#4F46E5'; rr(x, gx(d), HDR, cw, CH - 8, 14); x.fill(); x.fillStyle = '#fff'; x.font = '700 22px ' + F; x.textAlign = 'center'; x.fillText(DAYS[lang][d], gx(d) + cw / 2, HDR + 31); }
   x.textAlign = 'left';
   [8, 10, 12, 14, 16].forEach(function(h, i){
     var y = HDR + CH + i * RH;
-    x.fillStyle = '#5A5C66'; x.font = '600 18px ' + F; x.fillText(hh(h), P, y + 30); x.fillText(hh(h + 2), P, y + 54);
+    x.fillStyle = '#575965'; x.font = '600 18px ' + F; x.fillText(hh(h), P, y + 30); x.fillText(hh(h + 2), P, y + 54);
     for (var d2 = 0; d2 < 5; d2++){
       var s = window.SESSIONS.filter(function(z){ return z.day === d2 && z.start === h; })[0];
-      if (!s){ x.strokeStyle = '#E3E3DD'; x.lineWidth = 1.5; rr(x, gx(d2), y, cw, RH - 8, 14); x.stroke(); continue; }
+      if (!s){ x.strokeStyle = '#DDDDD6'; x.lineWidth = 1.5; rr(x, gx(d2), y, cw, RH - 8, 18); x.stroke(); continue; }
       var col = PNGC[s.mod];
-      x.fillStyle = col[0]; rr(x, gx(d2), y, cw, RH - 8, 14); x.fill();
-      x.fillStyle = col[2]; x.fillRect(gx(d2), y + 10, 6, RH - 28);
-      x.fillStyle = col[1]; x.font = '700 21px ' + F; var yy = wrap(x, modName(s), gx(d2) + 20, y + 30, cw - 32, 25, 2);
-      x.font = '700 18px ' + F; x.fillText((s.type === 'td' ? '■ ' + t.td : '▶ ' + t.cours), gx(d2) + 20, yy + 2);
-      x.font = '500 17px ' + F; x.fillText(s.room, gx(d2) + 20, yy + 24); x.fillText(MODS[s.mod].prof, gx(d2) + 20, yy + 46);
+      x.fillStyle = col[0]; rr(x, gx(d2), y, cw, RH - 8, 18); x.fill();
+      x.fillStyle = col[2]; x.fillRect(gx(d2), y + 12, 6, RH - 32);
+      x.fillStyle = col[1]; x.font = '700 21px ' + F; var yy = wrapText(x, modName(s), gx(d2) + 20, y + 30, cw - 32, 25, 2);
+      x.font = '700 18px ' + F; x.fillText(typeLbl(s), gx(d2) + 20, yy + 2);
+      x.font = '500 17px ' + F; x.fillText(t.roomL(s.room), gx(d2) + 20, yy + 24); x.fillText(MODS[s.mod].prof, gx(d2) + 20, yy + 46);
     }
   });
-  x.fillStyle = '#5A5C66'; x.font = '500 18px ' + F;
-  x.fillText(t.unof + ' · ' + t.eff + ' · ' + t.updated + ' ' + window.UPDATED[lang], P, H - 40);
-  return c.toDataURL('image/png');
+  x.fillStyle = '#575965'; x.font = '500 18px ' + F;
+  x.fillText(t.footUnof + ' · ' + t.eff + ' · ' + t.footUpd + ' ' + window.UPDATED[lang], P, H - 40);
+  return c;
+}
+function downloadPng(){
+  var t = T[lang];
+  var go = function(){ drawPng().toBlob(function(b){ if (b){ download(b, 'edt-s5.png'); toast(t.pngDone); } }, 'image/png'); };
+  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 20px Sora'), document.fonts.load('500 20px Inter'), document.fonts.load('700 20px Inter')]).then(go, go); else go();
+}
+
+/* ---- share ---- */
+function shareLink(){
+  var t = T[lang], u = location.href.split('#')[0] + '#tt';
+  var fb = function(){ var ta = document.createElement('textarea'); ta.value = u; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); toast(ok ? t.copied : t.copyFail); };
+  var copy = function(){ if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function(){ toast(t.copied); }, fb); else fb(); };
+  if (navigator.share) navigator.share({ title: 'CSCN S5', text: t.tt + ' CSCN S5', url: u }).catch(function(e){ if (e && e.name !== 'AbortError') copy(); }); else copy();
+}
+function shareSheet(opener){
+  var t = T[lang], phone = window.matchMedia && matchMedia('(max-width:899px)').matches;
+  openSheet(function(sh){
+    sheetTitle(sh, t.shareT);
+    var o1 = btn(t.shLink, 'opt', function(){ closeSheet(); shareLink(); }); o1.dataset.first = '1'; o1.id = 'sh-link'; sh.appendChild(o1);
+    var o2 = btn(t.shPng, 'opt', function(){ closeSheet(); downloadPng(); }); o2.id = 'sh-png'; sh.appendChild(o2);
+    var o3 = btn(phone ? t.shPdf : t.shPrint, 'opt', function(){ closeSheet(); if (phone) toast(t.pdfHint); setTimeout(function(){ window.print(); }, phone ? 900 : 150); }); o3.id = 'sh-pdf'; sh.appendChild(o3);
+    var lab = el('label', 'chk'); var cb = el('input'); cb.type = 'checkbox'; cb.id = 'ics-rem'; lab.appendChild(cb); lab.appendChild(document.createTextNode(t.remind));
+    var o4 = btn(t.shIcs, 'opt', function(){ closeSheet(); download(new Blob([weeklyIcs(cb.checked)], {type:'text/calendar'}), 'cscn-s5.ics'); toast(t.icsDone); }); o4.id = 'sh-ics'; o4.appendChild(el('small', null, '.ics')); sh.appendChild(o4);
+    sh.appendChild(el('p', 'note', t.shIcsD)); sh.appendChild(lab);
+    var row = el('div', 'row'); row.appendChild(btn(t.close, 'btn ghost', closeSheet)); sh.appendChild(row);
+  }, null, opener);
+}
+
+/* ---- filter sheet ---- */
+function filterSheet(opener){
+  var t = T[lang], draft = { mod: filt.mod, prof: filt.prof };
+  openSheet(function(sh){
+    sheetTitle(sh, t.filterT);
+    sh.appendChild(el('h3', null, t.fMod));
+    var g = el('div', 'fgrid'); sh.appendChild(g);
+    sh.appendChild(el('h3', null, t.fProf));
+    var pl = el('div'); sh.appendChild(pl);
+    var paint = function(){
+      g.textContent = ''; pl.textContent = '';
+      window.MODULES.forEach(function(m, i){
+        var b = btn('', 'opt', function(){ draft.mod = draft.mod === m.id ? 'all' : m.id; paint(); });
+        b.dataset.mod = m.id; b.dataset.fm = m.id; b.setAttribute('aria-pressed', String(draft.mod === m.id));
+        b.appendChild(el('i', 'dot')); var tx = el('span', null, m.session ? 'Anglais' : m.name); tx.lang = 'fr'; b.appendChild(tx); if (i === 0) b.dataset.first = '1'; g.appendChild(b);
+      });
+      PROFS.forEach(function(p){
+        var b = btn(p, 'opt', function(){ draft.prof = draft.prof === p ? 'all' : p; paint(); }); b.dataset.fp = p; b.setAttribute('aria-pressed', String(draft.prof === p)); pl.appendChild(b);
+      });
+    };
+    paint();
+    var row = el('div', 'row');
+    var ap = btn(t.fApply, 'btn', function(){ filt = draft; closeSheet(); renderTT(); }); ap.id = 'f-apply'; row.appendChild(ap);
+    row.appendChild(btn(t.fClear, 'btn ghost', function(){ draft = { mod:'all', prof:'all' }; paint(); }));
+    sh.appendChild(row);
+  }, null, opener);
 }
 
 /* ---- TIMETABLE view ---- */
-function renderTT(){
-  var t = T[lang], v = $('view-tt'), nn = nowNext(); v.textContent = '';
-  var hero = el('div', 'hero');
-  hero.appendChild(el('p', 'eyebrow', t.eyebrow));
-  var h1 = el('h1', null, 'CSCN S5'); h1.id = 'h-tt'; hero.appendChild(h1);
-  var bd = el('div', 'badges');
-  var p1 = el('span', 'pill'); p1.appendChild(document.createTextNode(lang === 'fr' ? "Aujourd'hui : " : 'Today is ')); p1.appendChild(el('b', null, cap(fd(TD, {weekday:'long', day:'numeric', month:'long', year:'numeric'})))); bd.appendChild(p1);
-  bd.appendChild(el('span', 'pill', weekText()));
-  bd.appendChild(el('span', 'pill eff', t.eff));
-  hero.appendChild(bd); v.appendChild(hero);
-  /* now / next */
-  var box = el('div', 'next');
-  var nowC = el('section', 'card nx' + (nn.now ? '' : ' empty')); nowC.setAttribute('aria-label', t.now);
-  var nsm = el('small'); if (nn.now) nsm.appendChild(el('span', 'live')); nsm.appendChild(document.createTextNode(t.now)); nowC.appendChild(nsm);
+function timeLeftText(n, s){
+  var t = T[lang];
+  if (n === TD){ var m = s.start * 60 - C.min; return t.inT(t.dur(m)); }
+  if (n === TD + 1) return t.tomorrow + ' · ' + hh(s.start);
+  return cap(fd(n, {weekday:'long'})) + ' · ' + hh(s.start);
+}
+function heroCard(nn){
+  var t = T[lang], card = el('section', 'card bento'); card.setAttribute('aria-label', t.now + ' / ' + t.next);
+  var main = el('div', 'b-main'), sub = null;
+  var tag = function(txt, live){ var g = el('span', 'tag'); if (live) g.appendChild(el('span', 'live')); g.appendChild(document.createTextNode(txt)); return g; };
+  var info = function(s){
+    var p = el('p', 'meta'); [hh(s.start) + '–' + hh(s.start + 2), t.roomL(s.room), MODS[s.mod].prof].forEach(function(x){ p.appendChild(el('span', null, x)); });
+    var ty = el('span', null, typeLbl(s)); ty.style.fontWeight = '700'; p.insertBefore(ty, p.firstChild); return p;
+  };
+  var title = function(s){ var h = el('h2', null, modName(s)); h.lang = 'fr'; return h; };
   if (nn.now){
-    nowC.dataset.mod = nn.now.mod;
-    var hN = el('h2', null, modName(nn.now)); hN.lang = 'fr'; nowC.appendChild(hN);
-    nowC.appendChild(el('p', null, (nn.now.type === 'td' ? t.td : t.cours) + ' · ' + hh(nn.now.start) + '–' + hh(nn.now.start + 2) + ' · ' + t.room + ' ' + nn.now.room.replace(/^Salle /, '') + ' · ' + MODS[nn.now.mod].prof));
-    nowC.appendChild(openLink(MODS[nn.now.mod], t.openRes, 'btn sm'));
+    main.className += ' now'; main.dataset.mod = nn.now.mod;
+    main.appendChild(tag(t.now, true)); main.appendChild(title(nn.now)); main.appendChild(info(nn.now));
+    main.appendChild(el('div', 'left', t.left(t.dur((nn.now.start + 2) * 60 - C.min))));
+    main.appendChild(el('div')); main.lastChild.appendChild(driveLink(MODS[nn.now.mod], t.resources, 'btn'));
+    if (nn.next){ var s = nn.next.s; sub = el('div', 'b-next'); sub.dataset.mod = s.mod; sub.appendChild(el('i', 'dot')); var d = el('div'); d.appendChild(el('small', null, t.next)); var st = el('strong', null, modName(s)); st.lang = 'fr'; d.appendChild(st); d.appendChild(el('span', null, timeLeftText(nn.next.n, s) + ' · ' + t.roomL(s.room) + ' · ' + typeWord(s))); sub.appendChild(d); }
+  } else if (nn.next && nn.next.n === TD){
+    var s1 = nn.next.s; main.dataset.mod = s1.mod;
+    main.appendChild(tag(t.next, false)); main.appendChild(title(s1)); main.appendChild(info(s1));
+    main.appendChild(el('div', 'left', timeLeftText(nn.next.n, s1)));
+    main.appendChild(el('div')); main.lastChild.appendChild(driveLink(MODS[s1.mod], t.resources, 'btn'));
+  } else if (nn.next){
+    var s2 = nn.next.s, big = hasClasses(TD) ? t.doneToday : t.noClass;
+    main.appendChild(tag(dayInfo(TD).text, false)); main.appendChild(el('h2', null, big));
+    main.appendChild(el('p', 'meta', t.nextIs + ' : ' + timeLeftText(nn.next.n, s2)));
+    main.appendChild(el('div')); main.lastChild.appendChild(driveLink(MODS[s2.mod], t.resources, 'btn'));
+    sub = el('div', 'b-next'); sub.dataset.mod = s2.mod; sub.appendChild(el('i', 'dot')); var d2 = el('div'); d2.appendChild(el('small', null, t.next)); var st2 = el('strong', null, modName(s2)); st2.lang = 'fr'; d2.appendChild(st2); d2.appendChild(el('span', null, t.roomL(s2.room) + ' · ' + typeWord(s2) + ' · ' + MODS[s2.mod].prof)); sub.appendChild(d2);
   } else {
-    nowC.appendChild(el('h2', null, t.noNow)); nowC.appendChild(el('p', null, dayInfo(TD).text));
+    main.appendChild(tag(dayInfo(TD).text, false)); main.appendChild(el('h2', null, t.noMore)); main.appendChild(el('p', 'meta', t.noMoreD));
+    var a = el('a', 'btn', t.ev); a.href = '#ev'; main.appendChild(el('div')); main.lastChild.appendChild(a);
   }
-  box.appendChild(nowC);
-  var nxC = el('section', 'card nx' + (nn.next ? '' : ' empty')); nxC.setAttribute('aria-label', t.next);
-  nxC.appendChild(el('small', null, t.next));
-  if (nn.next){
-    var s = nn.next.s, m = MODS[s.mod]; nxC.dataset.mod = s.mod;
-    var hx = el('h2', null, modName(s)); hx.lang = 'fr'; nxC.appendChild(hx);
-    var dl = nn.next.n === TD ? t.today : nn.next.n === TD + 1 ? t.tomorrow : cap(fd(nn.next.n, {weekday:'long', day:'numeric', month:'long'}));
-    var rm = /^Salle /.test(s.room) ? s.room : t.room + ' ' + s.room;
-    nxC.appendChild(el('p', null, dl + ' ' + t.at + ' ' + hh(s.start) + ', ' + (lang === 'fr' ? rm : rm.replace(/^Salle /, 'Room ')) + ' · ' + (s.type === 'td' ? t.td : t.cours) + ' · ' + m.prof));
-    nxC.appendChild(openLink(m, t.openRes, 'btn sm'));
-  } else {
-    nxC.appendChild(el('h2', null, t.noNext));
-    nxC.appendChild(el('p', null, t.noClassS5));
-  }
-  box.appendChild(nxC); v.appendChild(box);
+  card.appendChild(main); if (sub) card.appendChild(sub);
+  return card;
+}
+function visibleDays(){ var r = []; for (var d = 0; d < 5; d++) if (window.SESSIONS.some(function(s){ return s.day === d && matches(s); })) r.push(d); return r; }
+function renderTT(anim){
+  var t = T[lang], v = $('view-tt'), nn = nowNext(); v.textContent = '';
+  var st = anim ? ' stag' : '';
+  var wdT = wd(TD), thisWeek = weekStart(), vis = visibleDays();
+  if (selDay == null) selDay = wdT <= 4 ? wdT : 0;
+  if (vis.length && vis.indexOf(selDay) < 0) selDay = vis[0];
+  var pr = el('div', 'print-only'); pr.appendChild(el('h1', null, 'CSCN S5 · ' + t.tt)); pr.appendChild(el('p', null, t.footUnof + ' · ' + t.eff + ' · ' + t.footUpd + ' ' + window.UPDATED[lang])); v.appendChild(pr);
+  var row = el('div', 'hero-row' + st);
+  var left = el('div', 'hero-left'); left.appendChild(el('p', 'eyebrow', t.eyebrow));
+  var h1 = el('h1', 'h-big', t.tt); h1.id = 'h-tt'; left.appendChild(h1);
+  var pills = el('div', 'pills');
+  pills.appendChild(el('span', 'pill', cap(fd(TD, {weekday:'long', day:'numeric', month:'long'}))));
+  var wn = weekNo(TD); if (wn) pills.appendChild(el('span', 'pill acc', t.week(wn)));
+  left.appendChild(pills);
+  row.appendChild(left); var hc = heroCard(nn); hc.id = 'hero'; row.appendChild(hc);
   /* tools */
-  var tools = el('div', 'tools');
-  var bt = el('button', 'btn', t.today); bt.type = 'button'; bt.id = 'btn-today'; bt.onclick = goToday; tools.appendChild(bt);
-  var a = el('a', 'btn ghost', t.all + ' ↗'); a.href = window.S5_URL; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', t.all + t.opens); tools.appendChild(a);
-  var pb = el('button', 'btn ghost', showPng ? t.hidePng : t.exportPng); pb.type = 'button'; pb.id = 'btn-png'; pb.setAttribute('aria-expanded', String(showPng)); pb.setAttribute('aria-controls', 'png-box');
-  pb.onclick = function(){ showPng = !showPng; renderTT(); $('btn-png').focus(); }; tools.appendChild(pb);
-  var pr = el('button', 'btn ghost', t.print); pr.type = 'button'; pr.id = 'btn-print'; pr.onclick = function(){ window.print(); }; tools.appendChild(pr);
-  var sh = el('button', 'btn ghost', t.share); sh.type = 'button'; sh.id = 'btn-share'; sh.onclick = share; tools.appendChild(sh);
-  v.appendChild(tools);
-  var pg = el('div', 'card png-box'); pg.id = 'png-box'; pg.hidden = !showPng; pg.style.cssText = pg.hidden ? '' : 'padding:14px;margin:12px 0';
-  if (showPng){
-    pngUrl = drawPng();
-    pg.appendChild(el('p', 'note', t.pngHint));
-    var im = el('img'); im.id = 'png-img'; im.src = pngUrl; im.alt = t.pngAlt; im.style.cssText = 'width:100%;height:auto;border-radius:12px;display:block'; pg.appendChild(im);
-    var d = el('a', 'btn sm', t.dl); d.id = 'btn-dl'; d.href = pngUrl; d.download = 'edt-s5.png'; d.style.marginTop = '12px'; pg.appendChild(d);
+  var tools = el('div', 'tools noprint');
+  var fb = btn(t.filter, 'btn ghost', function(e){ filterSheet(e.currentTarget); }); fb.id = 'btn-filter';
+  fb.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+  tools.appendChild(fb);
+  var sb = btn(t.share, 'btn ghost', function(e){ shareSheet(e.currentTarget); }); sb.id = 'btn-share';
+  sb.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  tools.appendChild(sb);
+  var seg = el('div', 'seg view-sm grow'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', t.dayMode + ' / ' + t.weekMode);
+  [['day', t.dayMode], ['week', t.weekMode]].forEach(function(p){ var b = btn(p[1], null, function(){ mode = p[0]; renderTT(); var q = document.querySelector('[data-mode="' + p[0] + '"]'); if (q) q.focus(); }); b.dataset.mode = p[0]; b.setAttribute('aria-pressed', String(mode === p[0])); seg.appendChild(b); });
+  tools.appendChild(seg); row.appendChild(tools); v.appendChild(row);
+  /* filter badge */
+  if (filtered()){
+    var fbar = el('div', 'fbar noprint'); fbar.id = 'fbar'; fbar.setAttribute('role', 'status');
+    fbar.appendChild(el('span', 'lbl', t.fOn));
+    if (filt.mod !== 'all'){ var bm = el('span', 'badge'); var di = el('i', 'dot'); bm.dataset.mod = filt.mod; bm.appendChild(di); bm.appendChild(document.createTextNode(MODS[filt.mod].session ? 'Anglais' : MODS[filt.mod].name)); bm.lang = 'fr'; fbar.appendChild(bm); }
+    if (filt.prof !== 'all') fbar.appendChild(el('span', 'badge', filt.prof));
+    var cl = btn(t.fClear, 'link-btn', function(){ filt = {mod:'all', prof:'all'}; renderTT(); }); cl.id = 'f-clear'; fbar.appendChild(cl);
+    v.appendChild(fbar);
   }
-  v.appendChild(pg);
-  /* filters */
-  var fl = el('div', 'filters'); fl.setAttribute('role', 'group'); fl.setAttribute('aria-label', t.fMod);
-  var chips = el('div', 'chips');
-  var mk = function(id, label){ var b = el('button', 'fchip'); b.type = 'button'; b.dataset.f = id; if (id !== 'all') b.dataset.mod = id; b.setAttribute('aria-pressed', String(filt.mod === id)); if (id !== 'all') b.appendChild(el('i')); b.appendChild(document.createTextNode(label)); b.onclick = function(){ filt.mod = id; filt.prof = 'all'; renderTT(); var q = document.querySelector('.fchip[data-f="' + id + '"]'); if (q) q.focus(); }; chips.appendChild(b); };
-  mk('all', t.fAll); window.MODULES.forEach(function(m){ mk(m.id, m.name.replace(' et ', ' & ').replace('Introduction à la sécurité des SI', 'Sécurité SI').replace('Administration système et réseaux', 'Admin sys/réseaux').replace('Virtualisation & Cloud Computing', 'Virtualisation').replace('Droit & transformation digitale', 'Droit').replace('Intelligence artificielle', 'IA').replace('Routage & commutation', 'Routage')); });
-  fl.appendChild(chips);
-  var sel = el('select'); sel.id = 'f-prof'; sel.setAttribute('aria-label', t.fProf);
-  var o0 = el('option', null, t.fAllP); o0.value = 'all'; sel.appendChild(o0);
-  PROFS.forEach(function(p){ var o = el('option', null, p); o.value = p; sel.appendChild(o); }); sel.value = filt.prof;
-  sel.onchange = function(){ filt.prof = sel.value; filt.mod = 'all'; renderTT(); $('f-prof').focus(); };
-  fl.appendChild(sel);
-  v.appendChild(fl);
-  v.appendChild(el('h2', null, t.weekT));
-  var wdT = wd(TD), hasC = hasClasses(TD) || wdT <= 4;
-  /* grid */
-  var g = el('div', 'grid'); g.setAttribute('role', 'table'); g.setAttribute('aria-label', t.weekT);
-  g.appendChild(el('div', 'hd', ''));
-  DAYS[lang].forEach(function(dname, i){ var h = el('div', 'hd' + (i === wdT ? ' today' : ''), dname + (i === wdT ? ' · ' + t.today : '')); if (i === wdT) { h.setAttribute('aria-current', 'date'); h.id = 'today-col'; } g.appendChild(h); });
-  [8, 10, 12, 14, 16].forEach(function(h){
-    g.appendChild(el('div', 'tm', hh(h) + '–' + hh(h + 2)));
-    for (var d2 = 0; d2 < 5; d2++){
-      var s2 = window.SESSIONS.filter(function(z){ return z.day === d2 && z.start === h; })[0];
-      var c = el('div', 'cell' + (d2 === wdT ? ' today' : '') + (s2 ? '' : ' none'));
-      if (s2) c.appendChild(sessEl(s2, { liveCheck: d2 === wdT }));
-      g.appendChild(c);
-    }
-  });
-  v.appendChild(g);
-  /* phone agenda */
-  var ag = el('div', 'agenda'); ag.setAttribute('aria-label', t.weekT);
-  var shown = 0;
-  for (var i = 0; i < 5; i++){
-    var d3 = ((wdT > 4 ? 0 : wdT) + i) % 5;
-    var sec = el('section', 'day'); if (d3 === wdT){ sec.id = 'today-sec'; sec.setAttribute('aria-current', 'date'); }
-    var h3 = el('h3', null, DAYS[lang][d3]); if (d3 === wdT) h3.appendChild(el('span', 'tag', t.today)); sec.appendChild(h3);
-    window.SESSIONS.filter(function(z){ return z.day === d3 && (filt.mod === 'all' || z.mod === filt.mod) && (filt.prof === 'all' || MODS[z.mod].prof === filt.prof); }).sort(function(a1, b1){ return a1.start - b1.start; }).forEach(function(z){
-      var r = el('div', 'arow'); var at = el('div', 'at', hh(z.start)); at.appendChild(el('small', null, hh(z.start + 2))); r.appendChild(at); r.appendChild(sessEl(z, { liveCheck: d3 === wdT })); sec.appendChild(r); shown++;
+  if (!vis.length){
+    var em = el('div', 'empty'); em.id = 'empty'; em.appendChild(el('b', null, t.fNone)); em.appendChild(el('span', null, t.fNoneD));
+    em.appendChild(el('div')); em.lastChild.appendChild(btn(t.fClear, 'btn', function(){ filt = {mod:'all', prof:'all'}; renderTT(); })); v.appendChild(em);
+  } else {
+    /* phone: day selector + timeline or week list */
+    var sm = el('div', 'view-sm' + st);
+    var dl = el('div', 'days'); dl.setAttribute('role', 'tablist'); dl.setAttribute('aria-label', t.aria.days); dl.style.gridTemplateColumns = 'repeat(' + vis.length + ',1fr)';
+    vis.forEach(function(d){
+      var b = el('button', 'day-btn' + (d === wdT ? ' today' : '')); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.day = d;
+      b.setAttribute('aria-selected', String(mode === 'day' && selDay === d)); b.tabIndex = (mode === 'day' ? selDay === d : d === vis[0]) ? 0 : -1;
+      b.setAttribute('aria-label', DAYS[lang][d] + ' ' + fd(thisWeek + d, {day:'numeric', month:'long'}) + (d === wdT ? ', ' + t.today : ''));
+      b.appendChild(el('small', null, DS[lang][d])); b.appendChild(el('b', null, String(new Date((thisWeek + d) * MS).getUTCDate())));
+      var td = el('span', d === wdT ? 'tdot' : ''); b.appendChild(td);
+      b.addEventListener('click', function(){ mode = 'day'; selDay = d; renderTT(); var q = document.querySelector('.day-btn[data-day="' + d + '"]'); if (q) q.focus(); });
+      b.addEventListener('keydown', function(e){ var i = vis.indexOf(d), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1; if (n >= 0 && n < vis.length){ e.preventDefault(); mode = 'day'; selDay = vis[n]; renderTT(); document.querySelector('.day-btn[data-day="' + vis[n] + '"]').focus(); } });
+      dl.appendChild(b);
     });
-    if (!sec.querySelector('.arow')) sec.appendChild(el('p', 'noc', filt.mod === 'all' && filt.prof === 'all' ? (lang === 'fr' ? 'Pas de cours' : 'No classes') : t.fNone));
-    ag.appendChild(sec);
+    if (mode === 'day') sm.appendChild(dl);
+    var line = function(d, container){
+      var list = window.SESSIONS.filter(function(z){ return z.day === d && matches(z); }).sort(function(a, b){ return a.start - b.start; });
+      var tl = el('div', 'tl');
+      list.forEach(function(z, i){
+        var r = el('div', 'tl-row'); r.style.setProperty('--i', i);
+        var tt = el('div', 'tl-t', hh(z.start)); tt.appendChild(el('small', null, hh(z.start + 2))); r.appendChild(tt);
+        r.appendChild(sessEl(z, d === wdT && nn.now === z)); tl.appendChild(r);
+      });
+      if (!list.length) tl.appendChild(el('div', 'empty', t.noDay));
+      container.appendChild(tl); return tl;
+    };
+    if (mode === 'day'){
+      var panel = el('div'); panel.id = 'day-panel'; panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-label', DAYS[lang][selDay]);
+      var tt = el('h2', 'day-title', DAYS[lang][selDay]); if (selDay === wdT) tt.appendChild(el('span', 'pill acc', t.today)); panel.appendChild(tt);
+      var tlEl = line(selDay, panel);
+      var x0 = 0, y0 = 0;
+      panel.addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true });
+      panel.addEventListener('touchend', function(e){
+        var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+        if (Math.abs(dx) > 60 && Math.abs(dy) < 45){ var i = vis.indexOf(selDay) + (dx < 0 ? 1 : -1); if (i >= 0 && i < vis.length){ selDay = vis[i]; renderTT(); } }
+      }, { passive:true });
+      sm.appendChild(panel);
+    } else {
+      vis.forEach(function(d){
+        var sec = el('section', 'wk-day'); var h3 = el('h2', null, DAYS[lang][d]); if (d === wdT) h3.appendChild(el('span', 'pill acc', t.today)); sec.appendChild(h3); line(d, sec); sm.appendChild(sec);
+      });
+    }
+    v.appendChild(sm);
+    /* desktop and print: week grid */
+    var gw = el('div', 'grid-wrap' + st);
+    var g = el('div', 'grid'); g.style.setProperty('--cols', vis.length); g.setAttribute('role', 'group'); g.setAttribute('aria-label', t.tt);
+    g.appendChild(el('div', 'hd', ''));
+    vis.forEach(function(d){ var h = el('div', 'hd' + (d === wdT ? ' today' : ''), DAYS[lang][d]); if (d === wdT){ h.setAttribute('aria-current', 'date'); h.id = 'today-col'; } g.appendChild(h); });
+    [8, 10, 12, 14, 16].forEach(function(h){
+      g.appendChild(el('div', 'tm', hh(h) + '–' + hh(h + 2)));
+      vis.forEach(function(d){
+        var s = window.SESSIONS.filter(function(z){ return z.day === d && z.start === h && matches(z); })[0];
+        var c = el('div', 'cell' + (d === wdT ? ' today' : '') + (s ? '' : ' none'));
+        if (s) c.appendChild(sessEl(s, d === wdT && nn.now === s));
+        g.appendChild(c);
+      });
+    });
+    gw.appendChild(g); v.appendChild(gw);
   }
-  v.appendChild(ag);
-  v.appendChild(el('p', 'note', t.weekend));
-  if (filt.mod !== 'all' || filt.prof !== 'all'){ var cl = el('button', 'btn ghost sm noprint', t.fClear); cl.type = 'button'; cl.onclick = function(){ filt = {mod:'all', prof:'all'}; renderTT(); }; v.appendChild(cl); }
-  var sp = el('p', 'src'); var sa = el('a', null, t.src); sa.id = 'src-link'; sa.href = window.SOURCE_URL; sa.target = '_blank'; sa.rel = 'noopener noreferrer'; sp.appendChild(sa); sp.appendChild(document.createTextNode(' · ' + t.eff)); v.appendChild(sp);
-  /* archive */
-  var ar = el('section'); ar.id = 'archive'; ar.className = 'noprint'; ar.setAttribute('aria-labelledby', 'arch-h');
-  var ah = el('h2', null, t.arch); ah.id = 'arch-h'; ar.appendChild(ah); ar.appendChild(el('p', 'note', t.archI));
-  var al = el('div', 'arch');
-  window.ARCHIVE.forEach(function(x){ var b = el('a', 'btn ghost', x[lang] + ' · ' + t.archOpen + ' ↗'); b.href = x.url; b.target = '_blank'; b.rel = 'noopener noreferrer'; b.dataset.arch = x.id; al.appendChild(b); });
-  ar.appendChild(al); ar.appendChild(el('p', 'note', t.archNote)); v.appendChild(ar);
-}
-function goToday(){
-  var t = T[lang], tgt = getComputedStyle($('today-col') || document.body).display !== 'none' && $('today-col') && $('today-col').offsetParent ? $('today-col') : $('today-sec');
-  if (tgt) tgt.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  toast(t.todayIs(cap(fd(TD, {weekday:'long', day:'numeric', month:'long'}))) + ' · ' + dayInfo(TD).text);
-}
-function share(){
-  var t = T[lang], u = location.href.split('#')[0] + '#tt';
-  var done = function(){ toast(t.copied); };
-  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(u).then(done, function(){ fallback(); }); } else fallback();
-  function fallback(){ var ta = document.createElement('textarea'); ta.value = u; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); toast(ok ? t.copied : t.copyFail); }
+  /* source + archive */
+  var sp = el('p', 'src noprint'); sp.appendChild(ext(window.SOURCE_URL, t.src, null)).id = 'src-link'; sp.appendChild(document.createTextNode(' · ' + t.eff)); v.appendChild(sp);
+  var ar = el('details', 'arch noprint'); ar.id = 'archive'; var sm2 = el('summary', null, t.arch); ar.appendChild(sm2);
+  var ai = el('div', 'arch-in');
+  window.ARCHIVE.forEach(function(x){ var b = el('span', 'btn ghost', x[lang]); b.setAttribute('aria-disabled', 'true'); b.dataset.arch = x.id; b.appendChild(el('span', 'soon', '(' + t.soon + ')')); ai.appendChild(b); });
+  ar.appendChild(ai); var an = el('p', 'note', t.archN); an.style.cssText = 'padding:0 16px 14px;color:var(--muted);font-size:14px'; ar.appendChild(an); v.appendChild(ar);
 }
 
 /* ---- CALENDAR view ---- */
-function gcal(o, key){
-  var f = new Date(o.f * MS), e = new Date((o.e == null ? o.f : o.e) * MS + MS);
-  var z = function(d){ return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0'); };
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('CSCN · ' + o.label) + '&dates=' + z(f) + '/' + z(e) + '&details=' + encodeURIComponent(T[lang].srcCal);
+var KMS = ['classes', 'rev', 'exam', 'rattr', 'hol'];
+function nextMilestones(){
+  var t = T[lang], all = calItems('s5').concat(calItems('s6')).filter(function(o){ return o.k !== 'hol' && o.f != null && o.f > TD; }).sort(function(a, b){ return a.f - b.f; });
+  var out = [];
+  if (all[0]) out.push(t.msIn(t.ms[all[0].k], all[0].f - TD));
+  if (all[1]) out.push(t.msOn(t.ms[all[1].k], sd(all[1].f)));
+  return out.join(' · ');
 }
-function evCard(o, key){
-  var t = T[lang], c = el('article', 'card ev ' + o.st);
-  var d = el('div', 'd'); if (o.f != null){ d.appendChild(el('b', null, String(new Date(o.f * MS).getUTCDate()))); d.appendChild(el('span', null, fd(o.f, {month:'short'}))); } else { d.appendChild(el('b', null, '?')); d.appendChild(el('span', null, '…')); }
-  c.appendChild(d);
-  var b = el('div'); b.appendChild(el('span', 'chip k-' + o.k, SHAPE[o.k] + ' ' + t.k[o.k]));
-  b.appendChild(el('h3', null, o.label)); b.appendChild(el('div', 'w', whenText(o))); b.appendChild(el('div', 'st', stText(o)));
-  if (o.f != null && o.k !== 'hol' || o.k === 'hol'){ if (o.f != null){ var a = el('a', 'btn ghost sm', t.addCal + ' ↗'); a.href = gcal(o, key); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', t.addCal + ' : ' + o.label); b.appendChild(a); } }
-  c.appendChild(b); return c;
-}
-function renderEV(){
+function renderEV(anim){
   var t = T[lang], v = $('view-ev'); v.textContent = '';
-  var hero = el('div', 'hero'); hero.appendChild(el('p', 'eyebrow', t.calI));
-  var h1 = el('h1', null, t.calT); h1.id = 'h-ev'; h1.style.fontSize = 'clamp(28px,5vw,42px)'; hero.appendChild(h1); v.appendChild(hero);
-  var tc = el('div', 'card today-card'); tc.appendChild(el('b', null, t.todayIs(cap(fd(TD, {weekday:'long', day:'numeric', month:'long', year:'numeric'}))))); tc.appendChild(el('span', 'chip', dayInfo(TD).text)); v.appendChild(tc);
-  var sw = el('div', 'seg sem'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', t.semL); sw.style.width = 'fit-content';
-  [['s5', t.s5], ['s6', t.s6]].forEach(function(p){ var b = el('button', null, p[1]); b.type = 'button'; b.id = 'sem-' + p[0]; b.setAttribute('aria-pressed', String(sem === p[0])); b.onclick = function(){ sem = p[0]; renderEV(); $('sem-' + p[0]).focus(); }; sw.appendChild(b); });
-  v.appendChild(sw);
+  var st = anim ? ' stag' : '';
+  var hero = el('div'); hero.appendChild(el('p', 'eyebrow', t.calI));
+  var h1 = el('h1', 'h-big', t.calT); h1.id = 'h-ev'; hero.appendChild(h1); v.appendChild(hero);
+  var cols = el('div', 'cal-cols' + st); var aside = el('div'), main = el('div'); cols.appendChild(aside); cols.appendChild(main);
+  var sc = el('section', 'card status'); sc.setAttribute('aria-label', t.todayIs(''));
+  sc.appendChild(el('div', 's1', t.todayIs(fd(TD, {weekday:'long', day:'numeric', month:'long'})))); sc.appendChild(el('div', 's2', dayInfo(TD).text));
+  var ms = nextMilestones(); if (ms) sc.appendChild(el('div', 'pill acc s3', ms));
+  aside.appendChild(sc);
+  var sw = el('div', 'seg'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', t.semL); sw.style.marginBottom = '4px';
+  [['s5', t.s5], ['s6', t.s6]].forEach(function(p){ var b = btn(p[1], null, function(){ sem = p[0]; renderEV(); $('sem-' + p[0]).focus(); }); b.id = 'sem-' + p[0]; b.setAttribute('aria-pressed', String(sem === p[0])); sw.appendChild(b); });
+  aside.appendChild(sw);
   var items = calItems(sem);
-  var lg = el('div', 'legend'); ['classes', 'rev', 'exam', 'rattr', 'hol'].forEach(function(k){ lg.appendChild(el('span', 'chip k-' + k, SHAPE[k] + ' ' + t.k[k])); }); v.appendChild(lg);
-  var a = dn(sem === 's5' ? '2026-09-21' : '2027-02-08'), b2 = dn(sem === 's5' ? '2027-02-13' : '2027-06-14'), span = b2 - a;
-  var pct = function(n){ return Math.max(0, Math.min(100, (n - a) / span * 100)); };
-  var hasToday = TD >= a && TD <= b2;
-  var tl = el('section', 'card tl'); tl.setAttribute('aria-label', t.timeline);
-  var axr = el('div', 'tl-row ax'); axr.appendChild(el('div', 'tl-lab')); var axt = el('div', 'tl-track tl-axis');
-  for (var n = a; n <= b2; n++){ var dd = new Date(n * MS); if (dd.getUTCDate() === 1){ var sp = el('span', 'tick', fd(n, {month:'short'}) + (dd.getUTCMonth() === 0 ? ' ' + dd.getUTCFullYear() : '')); sp.style.left = pct(n) + '%'; axt.appendChild(sp); } }
-  if (hasToday){ var fg = el('span', 'flag', t.today); fg.style.left = pct(TD) + '%'; var pc = pct(TD); fg.style.transform = pc > 82 ? 'translateX(-100%)' : pc < 12 ? 'none' : 'translateX(-50%)'; axt.appendChild(fg); }
-  axr.appendChild(axt); tl.appendChild(axr);
-  var addToday = function(track){ if (hasToday){ var td = el('span', 'td'); td.style.left = pct(TD) + '%'; track.appendChild(td); } };
-  var nonHol = items.filter(function(o){ return o.k !== 'hol'; }), hols = items.filter(function(o){ return o.k === 'hol'; });
-  var rowFor = function(o){
-    var r = el('div', 'tl-row'); var lb = el('div', 'tl-lab'); lb.appendChild(el('b', null, SHAPE[o.k] + ' ' + o.label)); lb.appendChild(el('span', null, whenText(o))); r.appendChild(lb);
-    var tr = el('div', 'tl-track');
-    if (o.type === 'tbc'){ tr.style.height = 'auto'; tr.appendChild(el('span', 'tbc', t.confirm)); }
-    else {
-      var bar = el('span', 'bar k-' + o.k);
-      if (o.type === 'range'){ bar.style.left = pct(o.f) + '%'; bar.style.width = (pct(o.e + 1) - pct(o.f)) + '%'; }
-      else if (o.type === 'from'){ bar.className += ' open'; bar.style.left = pct(o.f) + '%'; bar.style.width = (100 - pct(o.f)) + '%'; }
-      tr.appendChild(bar); addToday(tr);
-    }
-    r.appendChild(tr); return r;
-  };
-  nonHol.forEach(function(o){ tl.appendChild(rowFor(o)); });
-  if (hols.length){
-    var r = el('div', 'tl-row'); var lb = el('div', 'tl-lab'); lb.appendChild(el('b', null, '★ ' + t.k.hol)); lb.appendChild(el('span', null, hols.map(function(o){ return sd(o.f) + ' ' + o.label; }).join(' · '))); r.appendChild(lb);
-    var tr = el('div', 'tl-track'); hols.forEach(function(o){ var m = el('span', 'dot', '★'); m.style.left = pct(o.f) + '%'; m.title = o.label; tr.appendChild(m); }); addToday(tr); r.appendChild(tr); tl.appendChild(r);
-  }
-  v.appendChild(tl);
-  v.appendChild(el('h2', null, t.list));
-  var lst = el('div', 'evlist'), last = '';
-  items.slice().sort(function(x, y){ return (x.f == null ? 9e9 : x.f) - (y.f == null ? 9e9 : y.f); }).forEach(function(o){
-    var mh = o.f == null ? '' : fd(o.f, {month:'long', year:'numeric'});
-    if (mh !== last && mh){ lst.appendChild(el('h3', 'mh', mh)); last = mh; }
-    lst.appendChild(evCard(o, sem));
+  var chips = el('div', 'chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', t.filterK);
+  KMS.forEach(function(k){
+    if (k === 'hol' && !items.some(function(o){ return o.k === 'hol'; })) return;
+    var b = btn(SHAPE[k] + ' ' + t.k[k], 'chip-f k-' + k, function(){ kinds[k] = !kinds[k]; renderEV(); var q = document.querySelector('.chip-f.k-' + k); if (q) q.focus(); });
+    b.dataset.k = k; b.setAttribute('aria-pressed', String(kinds[k])); chips.appendChild(b);
   });
-  v.appendChild(lst);
-  v.appendChild(el('p', 'src', t.srcCal));
+  aside.appendChild(chips);
+  /* one vertical timeline */
+  var list = items.filter(function(o){ return o.k !== 'hol' && kinds[o.k]; }).sort(function(a, b){ return (a.f == null ? 9e9 : a.f) - (b.f == null ? 9e9 : b.f); });
+  var rangeA = dn(sem === 's5' ? '2026-09-21' : '2027-02-08'), rangeB = dn(sem === 's5' ? '2027-02-13' : '2027-06-14');
+  var showToday = TD >= rangeA - 7 && TD <= rangeB + 7, placed = false;
+  var tl = el('div', 'tl-v');
+  var marker = function(){ var r = el('div', 'today-row'); r.appendChild(el('span', null, t.today + ' · ' + sd(TD))); tl.appendChild(r); placed = true; };
+  list.forEach(function(o){
+    if (showToday && !placed && o.f != null && o.f > TD) marker();
+    var c = el('article', 'ev k-' + o.k + (o.st === 'now' ? ' cur' : '') + (o.st === 'done' ? ' done' : '') + (o.st === 'tbc' ? ' tbc' : ''));
+    c.appendChild(el('span', 'ic', SHAPE[o.k])).setAttribute('aria-hidden', 'true');
+    c.appendChild(el('h2', null, o.label)); c.appendChild(el('div', 'w', whenText(o))); c.appendChild(el('div', 'st', stText(o)));
+    if (o.st === 'now' && o.type === 'range'){
+      var total = o.e - o.f + 1, d = Math.min(total, TD - o.f + 1);
+      var pg = el('div', 'prog'); pg.setAttribute('role', 'progressbar'); pg.setAttribute('aria-valuemin', '0'); pg.setAttribute('aria-valuemax', String(total)); pg.setAttribute('aria-valuenow', String(d)); pg.setAttribute('aria-label', o.label);
+      var bar = el('i'); bar.style.width = Math.round(d / total * 100) + '%'; pg.appendChild(bar); c.appendChild(pg); c.appendChild(el('div', 'prog-l', t.elapsed(d, total)));
+    }
+    if (o.f != null){
+      var ac = el('div', 'acts'); ac.appendChild(ext(gcal(o), t.addG + ' ↗', 'btn ghost sm', t.addG + ' : ' + o.label));
+      var ib = btn(t.ics, 'btn ghost sm', function(){ download(new Blob([itemIcs(o)], {type:'text/calendar'}), 'cscn-' + o.k + '-' + ymd(o.f) + '.ics'); toast(t.icsDone); }); ib.setAttribute('aria-label', t.icsL + ' : ' + o.label); ac.appendChild(ib); c.appendChild(ac);
+    }
+    tl.appendChild(c);
+  });
+  if (showToday && !placed && list.length) marker();
+  if (!list.length) tl.appendChild(el('div', 'empty', t.fNone));
+  main.appendChild(tl);
+  var hols = items.filter(function(o){ return o.k === 'hol'; });
+  if (hols.length && kinds.hol){
+    main.appendChild(el('h2', 'sec', t.hols)); var hg = el('div', 'hols');
+    hols.forEach(function(o){ var c = el('div', 'hol'); c.appendChild(el('b', null, fd(o.f, {day:'numeric', month:'short'}))); c.appendChild(el('span', null, o.label)); hg.appendChild(c); });
+    main.appendChild(hg);
+  }
+  main.appendChild(el('p', 'src', t.srcCal));
+  v.appendChild(cols);
 }
 
 /* ---- RESOURCES view ---- */
-function renderRS(){
+function norm(s){ return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function hasIcon(h){ var t = T[lang]; return h === 'Cours' ? '▶ ' + t.cours : h === 'TD' ? '■ ' + t.td : h === 'TP' ? '◆ ' + t.tp : h === 'Présentations' ? t.pres : h; }
+function renderRSList(){
+  var t = T[lang], box = $('rs-list'); box.textContent = ''; var q = norm(query.trim()), n = 0;
+  var gen = [{ title:t.all, d:t.allD, url:window.S5_URL }, { title:t.lab, d:t.labD, url:window.LAB_URL }].filter(function(g){ return !q || norm(g.title + ' ' + g.d).indexOf(q) >= 0; });
+  var mods = window.MODULES.filter(function(m){ return !q || norm(m.name + ' ' + (m.session || '') + ' ' + m.prof).indexOf(q) >= 0; });
+  if (gen.length){
+    var g = el('div', 'rg'); n += gen.length;
+    gen.forEach(function(x){ var a = ext(x.url, '', 'rc big', x.title + ' : ' + x.d + t.opens); var hd = el('div', 'rc-h'); hd.appendChild(el('strong', null, x.title)); hd.appendChild(el('span', 'arrow', '↗')).setAttribute('aria-hidden', 'true'); a.appendChild(hd); a.appendChild(el('span', 'desc', x.d)); g.appendChild(a); });
+    box.appendChild(g);
+  }
+  if (mods.length){
+    box.appendChild(el('h2', 'sec', t.mods)); var mg = el('div', 'rg mods'); n += mods.length;
+    mods.forEach(function(m){
+      var a = ext(m.url, '', 'rc', m.name + ', ' + m.prof + t.opens); a.dataset.mod = m.id;
+      var hd2 = el('div', 'rc-h'); var s = el('strong', null, m.name); s.lang = 'fr'; hd2.appendChild(s); hd2.appendChild(el('span', 'arrow', '↗')).setAttribute('aria-hidden', 'true'); a.appendChild(hd2); a.appendChild(el('span', 'prof', m.prof));
+      var h = el('div', 'has'); m.has.forEach(function(x){ h.appendChild(el('span', null, hasIcon(x))); }); if (m.few) h.appendChild(el('span', 'few', t.few)); a.appendChild(h); mg.appendChild(a);
+    });
+    box.appendChild(mg);
+  }
+  if (!n){ var em = el('div', 'empty'); em.appendChild(el('b', null, t.rsNone)); em.appendChild(el('span', null, t.rsNoneD)); box.appendChild(em); }
+  else box.appendChild(el('p', 'src', t.resNote));
+}
+function renderRS(anim){
   var t = T[lang], v = $('view-rs'); v.textContent = '';
-  var hero = el('div', 'hero'); var h1 = el('h1', null, t.rsT); h1.id = 'h-rs'; hero.appendChild(h1); hero.appendChild(el('p', 'eyebrow', t.rsI)); v.appendChild(hero);
-  v.appendChild(el('h2', null, t.gen));
-  var g = el('div', 'rg');
-  var gc = function(title, d, url){ var c = el('div', 'card rc'); c.appendChild(el('strong', null, title)); c.appendChild(el('small', null, d)); var a = el('a', 'btn', t.openDrive + ' ↗'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', t.openDrive + ' : ' + title + t.opens); c.appendChild(a); g.appendChild(c); };
-  gc(t.all, t.allD, window.S5_URL); gc(t.lab, t.labD, window.LAB_URL); v.appendChild(g);
-  v.appendChild(el('h2', null, t.mods));
-  var mg = el('div', 'rg');
-  window.MODULES.forEach(function(m){
-    var c = el('div', 'card rc'); c.dataset.mod = m.id;
-    var n = el('strong', null, m.name); n.lang = 'fr'; c.appendChild(n);
-    c.appendChild(el('span', 'prof', m.prof));
-    c.appendChild(el('span', 'chip', t.contains + ' : ' + m.has.join(' · ')));
-    c.appendChild(openLink(m, t.openDrive, 'btn')); mg.appendChild(c);
-  });
-  v.appendChild(mg);
-  v.appendChild(el('p', 'note', t.resNote));
+  var hero = el('div'); hero.appendChild(el('p', 'eyebrow', t.rsI));
+  var h1 = el('h1', 'h-big', t.rsT); h1.id = 'h-rs'; hero.appendChild(h1); v.appendChild(hero);
+  var s = el('div', 'search'); s.setAttribute('role', 'search');
+  s.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+  var inp = el('input'); inp.type = 'search'; inp.id = 'rs-q'; inp.placeholder = t.search; inp.value = query; inp.setAttribute('aria-label', t.searchL); inp.autocomplete = 'off';
+  inp.addEventListener('input', function(){ query = inp.value; renderRSList(); }); s.appendChild(inp); v.appendChild(s);
+  var box = el('div', anim ? 'stag' : ''); box.id = 'rs-list'; v.appendChild(box); renderRSList();
+}
+
+/* ---- sources & updates ---- */
+function checkUpdate(done){
+  if (!swReg){ done(); return; }
+  swState = 'busy'; done();
+  swReg.update().then(function(){ swCheckedAt = pad(Math.floor(casa(new Date()).min / 60)) + ':' + pad(casa(new Date()).min % 60); swState = swReg.waiting ? 'new' : 'ok'; if (swState === 'new') showUpdate(); done(); }, function(){ swState = 'fail'; done(); });
+}
+function srcSheet(opener){
+  var t = T[lang];
+  openSheet(function(sh){
+    sheetTitle(sh, t.srcT);
+    var dl = el('dl');
+    var add = function(k, v){ dl.appendChild(el('dt', null, k)); var d = el('dd'); if (typeof v === 'string') d.textContent = v; else d.appendChild(v); dl.appendChild(d); };
+    add(t.lastData, window.UPDATED[lang]);
+    add(t.srcTt, ext(window.SOURCE_URL, t.srcPost + ' ↗', null));
+    add(t.srcCalL, t.calI);
+    add(t.ver, String(window.BUILD));
+    sh.appendChild(dl);
+    sh.appendChild(el('p', 'note', t.srcNote));
+    var row = el('div', 'row'); var fb = ext(window.FACULTY_URL, t.facebookOpen + ' ↗', 'btn', t.facebook); fb.id = 'check-fb'; fb.dataset.first = '1'; row.appendChild(fb); sh.appendChild(row);
+    sh.appendChild(el('h3', null, t.verTitle));
+    var msg = el('p', 'note'); msg.id = 'ver-msg'; msg.setAttribute('role', 'status'); sh.appendChild(msg);
+    var vr = el('div', 'row'); sh.appendChild(vr);
+    var paint = function(){
+      vr.textContent = '';
+      var text = swState === 'none' ? t.verNone : swState === 'busy' ? t.verBusy : swState === 'ok' ? t.verOk(swCheckedAt) : swState === 'new' ? t.verNew : swState === 'fail' ? t.verFail : t.verUnk;
+      msg.textContent = text;
+      if (swState === 'new') vr.appendChild(btn(t.updGo, 'btn', applyUpdate));
+      else if (swState !== 'none'){ var cb = btn(t.verCheck, 'btn ghost', function(){ checkUpdate(paint); }); cb.id = 'ver-check'; if (swState === 'busy') cb.setAttribute('aria-disabled', 'true'); vr.appendChild(cb); }
+      vr.appendChild(btn(t.close, 'btn ghost', closeSheet));
+    };
+    paint();
+  }, null, opener);
+}
+function showUpdate(){ var u = $('update'); $('update-t').textContent = T[lang].updMsg; $('update-go').textContent = T[lang].updGo; u.hidden = false; swState = 'new'; }
+function applyUpdate(){ if (swReg && swReg.waiting) swReg.waiting.postMessage('SKIP_WAITING'); else location.reload(); }
+function initSW(){
+  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){ swState = 'none'; return; }
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    swReg = reg; swState = 'unknown';
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdate();
+    reg.addEventListener('updatefound', function(){ var w = reg.installing; if (!w) return; w.addEventListener('statechange', function(){ if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdate(); }); });
+  }, function(){ swState = 'none'; });
+  var reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){ if (reloaded) return; reloaded = true; location.reload(); });
 }
 
 /* ---- chrome (header, footer, nav) ---- */
 function chrome(){
-  var t = T[lang]; var r = cur;
-  document.documentElement.lang = lang; document.documentElement.dataset.theme = theme;
-  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = theme === 'dark' ? '#121214' : '#F7F7F5';
-  $('tagline').textContent = t.tagline;
-  document.querySelectorAll('[data-tab]').forEach(function(a){ var k = a.dataset.tab; if (a.tagName === 'A'){ if (k === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); var lb = a.querySelector('[data-lbl]'); if (lb) lb.textContent = t[k]; else a.textContent = t[k]; } });
+  var t = T[lang], r = cur, th = theme();
+  document.documentElement.lang = lang; document.documentElement.dataset.theme = th;
+  var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = th === 'dark' ? '#0B0B0F' : '#F6F6F4';
+  document.querySelectorAll('[data-tab]').forEach(function(a){ var k = a.dataset.tab; if (k === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); var lb = a.querySelector('[data-lbl]'); if (lb) lb.textContent = t[k]; else a.textContent = t[k]; });
   TABS.forEach(function(k){ $('view-' + k).hidden = k !== r; });
-  document.querySelectorAll('[data-lang]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
-  document.querySelectorAll('[data-theme-set]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.themeSet === theme)); b.setAttribute('aria-label', b.dataset.themeSet === 'dark' ? t.dark : t.light); });
-  $('langbox').setAttribute('aria-label', t.langL); $('themebox').setAttribute('aria-label', t.themeL);
+  $('lang-code').textContent = lang === 'fr' ? 'EN' : 'FR'; $('btn-lang').setAttribute('aria-label', t.langBtn); $('btn-lang').title = t.langBtn;
+  $('btn-theme').setAttribute('aria-label', t.themeBtn(th === 'dark')); $('btn-theme').title = t.themeBtn(th === 'dark');
+  $('tabs').setAttribute('aria-label', t.nav); $('bnav').setAttribute('aria-label', t.nav);
   document.querySelector('.skip').textContent = t.skip;
-  $('foot-main').textContent = t.updated + ' ' + window.UPDATED[lang] + t.footRest;
-  $('foot-unof').textContent = t.unof; $('foot-arch').textContent = t.archL; $('foot-top').textContent = t.top;
-  var ck = $('foot-check'); if (ck) ck.textContent = t.check;
-  $('totop').setAttribute('aria-label', t.top);
+  $('foot-unof').textContent = t.footUnof; $('foot-by').textContent = t.footBy; $('foot-upd').textContent = t.footUpd + ' ' + window.UPDATED[lang].replace(/ (à|at) \d\d:\d\d$/, '');
+  $('foot-src').textContent = t.footSrc; $('totop').setAttribute('aria-label', t.top);
+  $('update-t').textContent = t.updMsg; $('update-go').textContent = t.updGo;
   document.title = r === 'tt' ? t.title : 'CSCN S5 · ' + t[r];
 }
-function all(){ tick(); chrome(); renderTT(); renderEV(); renderRS(); }
-function showRoute(scroll){ var h = routeOf(); if (h) cur = h; else if (!cur) cur = 'tt'; tick(); chrome(); renderTT(); renderEV(); if (scroll) window.scrollTo(0, 0); }
-function checkSheet(opener){
-  var t = T[lang];
-  openSheet(function(sh){
-    var h = el('h2', null, t.checkT); h.id = 'sheet-h'; sh.appendChild(h);
-    var dl = el('dl'); dl.appendChild(el('dt', null, t.lastCheck)); dl.appendChild(el('dd', null, window.UPDATED[lang])); sh.appendChild(dl);
-    sh.appendChild(el('p', 'note', t.checkI));
-    var row = el('div', 'row'); var a = el('a', 'btn', t.checkOpen + ' ↗'); a.href = window.FACULTY_URL; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.id = 'check-fb'; row.appendChild(a);
-    var c = el('button', 'btn ghost', t.close); c.type = 'button'; c.dataset.close = '1'; c.onclick = closeSheet; row.appendChild(c); sh.appendChild(row);
-  }, null, opener);
-}
-document.querySelectorAll('[data-lang]').forEach(function(b){ b.addEventListener('click', function(){ lang = b.dataset.lang; store.set('cscn-lang', lang); all(); }); });
-document.querySelectorAll('[data-theme-set]').forEach(function(b){ b.addEventListener('click', function(){ theme = b.dataset.themeSet; store.set('cscn-theme', theme); chrome(); if (showPng) renderTT(); }); });
-document.querySelectorAll('[data-top]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); window.scrollTo({ top:0, behavior:'smooth' }); }); });
+function renderAll(anim){ tick(); chrome(); renderTT(anim); renderEV(anim); renderRS(anim); }
+function showRoute(scroll){ var h = routeOf(); if (h) cur = h; else if (!cur) cur = 'tt'; tick(); chrome(); renderTT(true); renderEV(true); renderRS(true); if (scroll) window.scrollTo(0, 0); }
+$('btn-lang').addEventListener('click', function(){ lang = lang === 'fr' ? 'en' : 'fr'; store.set('cscn-lang', lang); renderAll(false); });
+$('btn-theme').addEventListener('click', function(){ themePref = theme() === 'dark' ? 'light' : 'dark'; store.set('cscn-theme', themePref); chrome(); });
+if (darkMq && darkMq.addEventListener) darkMq.addEventListener('change', function(){ if (!themePref) chrome(); });
 $('totop').addEventListener('click', function(){ window.scrollTo({ top:0, behavior:'smooth' }); });
-$('foot-arch').addEventListener('click', function(e){ e.preventDefault(); var go = function(){ var a = $('archive'); if (a) a.scrollIntoView({ behavior:'smooth', block:'start' }); }; if (cur !== 'tt'){ location.hash = 'tt'; setTimeout(go, 120); } else go(); });
-$('foot-check').addEventListener('click', function(e){ checkSheet(e.currentTarget); });
+$('foot-src').addEventListener('click', function(e){ srcSheet(e.currentTarget); });
+$('update-go').addEventListener('click', applyUpdate);
 $('backdrop').addEventListener('click', function(e){ if (e.target === $('backdrop')) closeSheet(); });
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('backdrop').hidden) closeSheet(); });
+document.addEventListener('keydown', function(e){
+  if ($('backdrop').hidden) return;
+  if (e.key === 'Escape'){ closeSheet(); return; }
+  if (e.key === 'Tab'){ var f = $('sheet').querySelectorAll('button, a[href], input'), a = f[0], z = f[f.length - 1]; if (!f.length) return; if (e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); } }
+});
 window.addEventListener('scroll', function(){ $('totop').hidden = window.scrollY < 400; }, { passive:true });
 window.addEventListener('hashchange', function(){ if (routeOf()) showRoute(true); });
-document.addEventListener('visibilitychange', function(){ if (!document.hidden) all(); });
-window.addEventListener('beforeprint', function(){ tick(); });
-setInterval(function(){ var was = C.min, wasD = TD; tick(); if (C.min !== was || TD !== wasD){ if ($('backdrop').hidden) { chrome(); renderTT(); renderEV(); } } }, 30000);
-$('logo-nav').src = window.LOGO_CSCN; $('logo-cscn').src = window.LOGO_FPSB;
+document.addEventListener('visibilitychange', function(){ if (!document.hidden){ tick(); if ($('backdrop').hidden){ chrome(); renderTT(); renderEV(); } if (swReg) swReg.update().catch(function(){}); } });
+setInterval(function(){ var was = C.min, wasD = TD; tick(); if (C.min !== was || TD !== wasD){ if ($('backdrop').hidden){ var q = document.activeElement; if (!(q && q.id === 'rs-q')){ chrome(); renderTT(); renderEV(); } } } }, 30000);
 cur = routeOf() || 'tt';
-all();
+renderAll(true);
+initSW();
 })();
