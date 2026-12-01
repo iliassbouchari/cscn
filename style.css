@@ -47,7 +47,7 @@ a{color:var(--accent-ink)}
 .top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--border)}
 .top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:10px 20px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);min-width:0}
-.brand img{height:40px;width:auto;max-width:68px;border-radius:8px;display:block;flex:none;background:#fff;object-fit:contain}
+.brand img{width:44px;height:44px;border-radius:12px;display:block;flex:none;object-fit:contain}
 .brand-t{display:flex;flex-direction:column;min-width:0}
 .brand-t b{font:800 22px/1.1 var(--f-display);letter-spacing:-.02em}
 .brand-t small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -191,7 +191,7 @@ select{font:500 13px var(--f-ui);color:var(--text);background:var(--surface);bor
 /* footer */
 .foot{border-top:1px solid var(--border);background:var(--surface-2);padding:26px 20px 30px;margin-top:20px}
 .foot-in{max-width:1180px;margin:0 auto;display:flex;gap:14px;align-items:flex-start}
-.foot-in img{border-radius:10px;flex:none;background:#fff}
+.foot-in img{border-radius:8px;flex:none;background:#fff;height:40px;width:auto;max-width:68px;object-fit:contain}
 .foot-t{display:grid;gap:6px;font-size:13px;color:var(--muted);min-width:0}
 .foot-t p{overflow-wrap:anywhere}
 .foot-links{display:flex;gap:16px;flex-wrap:wrap}
@@ -224,7 +224,7 @@ select{font:500 13px var(--f-ui);color:var(--text);background:var(--surface);bor
  .totop{bottom:88px;right:14px}.toast{bottom:150px}
  main{padding:20px 14px 28px}}
 @media(max-width:700px){.pill.eff{display:none}.chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px;scrollbar-width:none}.fchip{flex:none}.nx{padding:14px 16px}.nx h2{font-size:19px}.tl-row{grid-template-columns:1fr;gap:6px}.tl-row.ax .tl-lab{display:none}.tl{padding:14px 14px 16px}.brand-t small{display:none}.brand-t b{font-size:20px}.foot-in{flex-direction:column}}
-@media(max-width:420px){.brand img{height:34px;width:auto;max-width:68px;border-radius:8px;display:block;flex:none;background:#fff;object-fit:contain}.seg button{min-width:32px;padding:6px 8px}.ctrl{gap:5px}.top-in{gap:8px}}
+@media(max-width:420px){.brand img{width:38px;height:38px}.seg button{min-width:32px;padding:6px 8px}.ctrl{gap:5px}.top-in{gap:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 /* print: timetable only */
 @media print{

@@ -515,7 +515,7 @@ window.addEventListener('hashchange', function(){ if (routeOf()) showRoute(true)
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) all(); });
 window.addEventListener('beforeprint', function(){ tick(); });
 setInterval(function(){ var was = C.min, wasD = TD; tick(); if (C.min !== was || TD !== wasD){ if ($('backdrop').hidden) { chrome(); renderTT(); renderEV(); } } }, 30000);
-$('logo-nav').src = window.LOGO_FPSB; $('logo-cscn').src = window.LOGO_CSCN;
+$('logo-nav').src = window.LOGO_CSCN; $('logo-cscn').src = window.LOGO_FPSB;
 cur = routeOf() || 'tt';
 all();
 })();
