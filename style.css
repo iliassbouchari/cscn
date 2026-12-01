@@ -308,3 +308,4 @@ h2.sec{font-size:22px;margin:22px 0 10px}
   .nowtag{display:none!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important}
 }
+@media(max-width:480px){.rc{padding:14px 10px 14px 16px}.rc-h{gap:4px}.rc-h .t,.rc-h h3,.rc-h strong{font-size:14px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}}
