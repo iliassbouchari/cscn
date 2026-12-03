@@ -33,7 +33,7 @@ Built and maintained alone, for my promotion. **Unofficial student copy**: the f
 | **Academic calendar** | S5 and S6 as published by the conseil d'établissement of 16 November 2026: classes, revision, exams, resit, holidays (adds up to the `.ics` export when wanted). |
 | **Resources & software** | Per-module Drive folder, and the software list students need for the practicals. |
 
-Also: theme switch (light / dark), FR / EN switch, PNG export of the week, `.ics` export (weekly recurrence until 28 December 2026), a fixed "Mis à jour le" stamp, and a small "new version available" prompt when the service worker detects a new build.
+Also: theme switch (light / dark), FR / EN switch, PNG export of the week, `.ics` export (weekly recurrence before revision starts on 28 December 2026), a fixed "Mis à jour le" stamp, and a small "new version available" prompt when the service worker detects a new build.
 
 ### Visual walkthrough
 
@@ -84,7 +84,7 @@ The page reads everything from `data.js`, so a change is a two-file edit:
 
 1. Edit `window.MODULES` (module name, `has: ['Cours','TD','TP']`, Drive URL) or `window.SESSIONS` (`day` with 0 = Monday, `start` / `end` in hours, `type`, `mod`, `room`).
 2. Edit `window.CAL` in `events.js` for calendar changes.
-3. If the dates move, update `TT_FROM`, `TT_LAST`, `SEM_START` and `ICS_UNTIL` in `data.js`.
+3. If the dates move, update `TT_FROM`, `TT_LAST` and `SEM_START` in `data.js`. The `.ics` export uses `TT_LAST` as its inclusive cutoff.
 4. **Bump the build string in both places**: `window.BUILD` in `data.js` and `VERSION` in `sw.js`. Same value, always. That is what triggers the "new version" prompt instead of leaving students on a stale cache.
 5. Commit to `main`. GitHub Pages serves the repo as-is.
 

@@ -1,6 +1,6 @@
 'use strict';
 // Single source of truth for the timetable, modules and Drive links (Phase 3 rebuild).
-window.BUILD = '20261201-phase4';
+window.BUILD = '20261203-calendar-fix';
 // Fixed "Mis à jour le" stamp: written at publish time, never computed from the visitor's clock.
 window.UPDATED = { fr: '1 décembre 2026 à 01:27', en: '1 December 2026 at 01:27' };
 window.SOURCE_URL = 'https://www.facebook.com/faculte.fpsb/posts/pfbid0RRnf5MT5mJXM3UgJX2t6b7CLjnvLVx5qPft1eX9H4gDTQQCCt3yfHdqZpcCDC68ml';
@@ -13,8 +13,8 @@ window.TT_FROM = '2026-11-02';
 window.TT_LAST = '2026-12-27'; // last day used for "next class": 28 Dec is also the first revision day, so it counts as revision
 // First day of semester week 1 (Monday of the week of the first class, 28 Sep 2026).
 window.SEM_START = '2026-09-28';
-// Last day of the weekly .ics recurrence (as requested: until 28 Dec 2026, inclusive).
-window.ICS_UNTIL = '2026-12-28';
+// The weekly .ics recurrence ends before revision, just like the timetable.
+window.ICS_UNTIL = window.TT_LAST;
 // One entry per module. Colours are set in style.css through data-mod.
 window.MODULES = [
   { id: 'ia', name: 'Intelligence artificielle', prof: 'Pr. Eddaoudi', url: F + '1oWpA0yeQukytZaGBpF7H-EoY_sp9WsXy', has: ['Cours', 'TP'] },
