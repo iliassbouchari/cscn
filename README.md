@@ -35,6 +35,34 @@ Built and maintained alone, for my promotion. **Unofficial student copy**: the f
 
 Also: theme switch (light / dark), FR / EN switch, PNG export of the week, `.ics` export (weekly recurrence until 28 December 2026), a fixed "Mis à jour le" stamp, and a small "new version available" prompt when the service worker detects a new build.
 
+### Visual walkthrough
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 640px)" srcset="assets/wabi-motion/week-at-a-glance-static-mobile.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/wabi-motion/week-at-a-glance-static.svg">
+  <source media="(max-width: 640px)" srcset="assets/wabi-motion/week-at-a-glance-mobile.svg">
+  <img src="assets/wabi-motion/week-at-a-glance.svg" width="100%" alt="A stylized Monday-to-Friday timetable with a moving day outline, not a class schedule. The original WABI character runs through the week.">
+</picture>
+
+<details>
+<summary>Two more visual guides</summary>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 640px)" srcset="assets/wabi-motion/export-path-static-mobile.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/wabi-motion/export-path-static.svg">
+  <source media="(max-width: 640px)" srcset="assets/wabi-motion/export-path-mobile.svg">
+  <img src="assets/wabi-motion/export-path.svg" width="100%" alt="A timetable grid branches to PNG sharing and ICS calendar export. The original WABI character points to the export options.">
+</picture>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 640px)" srcset="assets/wabi-motion/course-folders-static-mobile.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/wabi-motion/course-folders-static.svg">
+  <source media="(max-width: 640px)" srcset="assets/wabi-motion/course-folders-mobile.svg">
+  <img src="assets/wabi-motion/course-folders.svg" width="100%" alt="A folder diagram links S5 resources to module folders and practical work. The original WABI character welcomes students to resources.">
+</picture>
+
+</details>
+
 ## Repo map
 
 | File | Role |
